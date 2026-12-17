@@ -88,6 +88,7 @@ const router = createBrowserRouter([
     ]
   },
   {
+    path: '/embed/:id',
     element: <EmbedLayout />,
     errorElement: <Error />,
     children: [

@@ -101,8 +101,37 @@ src/
 - [x] Privacy Policy & Terms of Service pages
 - [x] Configurable poll duration (15m, 30m, 1h, 24h)
 - [x] Infisical secret management
+- [x] Embeddable widget (iframe, no watermark)
+- [ ] Public REST API — separate repo, Hono + Cloudflare Workers
+- [ ] Webhooks — notify external systems when a poll closes
+- [ ] Slack / Discord bot
 - [ ] User accounts & poll history
 - [ ] Organizations — private polls for teams (OAuth via Google/Microsoft, optional SAML SSO per domain)
+
+## Public API
+
+The QuickPoll public API lives in a separate repository and is built with [Hono](https://hono.dev/) deployed on [Cloudflare Workers](https://workers.cloudflare.com/), backed by the same Supabase instance.
+
+### Planned Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/v1/polls` | Create a poll |
+| `GET` | `/v1/polls/:id` | Get poll details |
+| `POST` | `/v1/polls/:id/vote` | Cast a vote |
+| `GET` | `/v1/polls/:id/results` | Get poll results |
+
+### Authentication
+
+All requests require an `x-api-key` header with a valid API key.
+
+### Rationale
+
+The API is kept in a separate repository to allow:
+- Independent versioning from the frontend
+- Dedicated rate limiting and authentication
+- Separate documentation for API consumers
+- Independent scalability
 
 ## License
 

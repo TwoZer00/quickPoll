@@ -4,7 +4,11 @@ export default {
     createPoll: 'Create Poll',
     home: 'Home',
     lightMode: 'Light mode',
-    darkMode: 'Dark mode'
+    darkMode: 'Dark mode',
+    installApp: 'Install app'
+  },
+  pwa: {
+    installPrompt: 'Install QuickPoll for quick access'
   },
   home: {
     title: 'Quick and easy polls',

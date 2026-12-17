@@ -12,6 +12,7 @@ import { supabase } from '../supabase/init'
 import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
 
 import useServiceStatus from '../hook/useServiceStatus'
+import useInstallPrompt from '../hook/useInstallPrompt'
 import { getLastPolls } from '../utils/storage'
 
 function buildTheme (mode) {
@@ -78,6 +79,10 @@ function InitAuthInner () {
   const [open, setOpen] = useState(false)
   const [openModal, setOpenModal] = useState(false)
   const [message, setMessage] = useState()
+  const { canInstall, install } = useInstallPrompt()
+  const [installDismissed, setInstallDismissed] = useState(() => !!sessionStorage.getItem('install_dismissed'))
+  const showInstall = canInstall && !installDismissed
+  const dismissInstall = () => { sessionStorage.setItem('install_dismissed', '1'); setInstallDismissed(true) }
   const handleOpen = () => setOpen(true)
   const handleClose = () => setOpen(false)
 
@@ -172,6 +177,25 @@ function InitAuthInner () {
             }}
           >
             {message?.message}
+          </Alert>
+        </Snackbar>
+        <Snackbar
+          open={showInstall}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          TransitionComponent={SlideTransition}
+        >
+          <Alert
+            severity='info'
+            variant='filled'
+            onClose={dismissInstall}
+            action={
+              <Button color='inherit' size='small' fontWeight={600} onClick={() => { install(); dismissInstall() }}>
+                {t('nav.installApp')}
+              </Button>
+            }
+            sx={{ borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.15)' }}
+          >
+            {t('pwa.installPrompt')}
           </Alert>
         </Snackbar>
       </ThemeProvider>

@@ -4,7 +4,11 @@ export default {
     createPoll: 'Crear encuesta',
     home: 'Inicio',
     lightMode: 'Modo claro',
-    darkMode: 'Modo oscuro'
+    darkMode: 'Modo oscuro',
+    installApp: 'Instalar app'
+  },
+  pwa: {
+    installPrompt: 'Instala QuickPoll para acceso rápido'
   },
   home: {
     title: 'Encuestas rápidas y fáciles',

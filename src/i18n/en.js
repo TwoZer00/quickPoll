@@ -70,7 +70,8 @@ export default {
     justClosed: 'This poll just closed',
     created: 'Created {{date}}',
     seeResults: 'See results',
-    backToVote: 'Back to vote'
+    backToVote: 'Back to vote',
+    ctaBtn: 'Create your own poll'
   },
   share: {
     copyLink: 'Copy poll link',

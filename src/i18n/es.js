@@ -70,7 +70,8 @@ export default {
     justClosed: 'Esta encuesta acaba de cerrar',
     created: 'Creada el {{date}}',
     seeResults: 'Ver resultados',
-    backToVote: 'Volver a votar'
+    backToVote: 'Volver a votar',
+    ctaBtn: 'Crea tu propia encuesta'
   },
   share: {
     copyLink: 'Copiar enlace',

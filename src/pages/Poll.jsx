@@ -1,6 +1,6 @@
-import { useLoaderData, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
 import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, Typography } from '@mui/material'
-import { HowToVote } from '@mui/icons-material'
+import { Add, HowToVote } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getResults, setVote, requestStateEnum } from '../supabase/utils'
@@ -23,7 +23,7 @@ export default function Poll () {
   const [option, setOption] = useState(options.find(option => option.voted)?.id || options[0].id)
   const [results, setResults] = useState()
   const [duration, setDuration] = useState()
-  const { id } = useParams()
+  const { id, lang } = useParams()
   const { voteCounts, applyOptimistic, revertOptimistic, refresh } = useVoteCounts(id, options)
   const scrollRef = useRef(null)
   useEffect(() => { scrollRef.current = document.getElementById('main-content') }, [])
@@ -94,7 +94,7 @@ export default function Poll () {
           <Box sx={{ display: { xs: 'none', lg: 'flex' }, maxWidth: 300, width: '100%' }} className='ad-wrapper'>
             <GoogleAd adSlot='3837806330' />
           </Box>
-          <PageWrapper maxWidth='md' sx={{ p: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+          <PageWrapper maxWidth='md' sx={{ p: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box component='form' onSubmit={handleSubmit} width='100%' sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
               <Box component={Paper} width='100%' variant='outlined' elevation={0} sx={{ display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 120px)', overflow: 'hidden' }}>
               <Box component='main' p={2.5} pb={1} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flexShrink: 0 }}>
@@ -152,6 +152,20 @@ export default function Poll () {
               <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
             </Box>
           </Box>
+            {(isVoted || data?.closed) && (
+              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Chip
+                  component={Link}
+                  to={`/${lang}/create`}
+                  label={t('poll.ctaBtn')}
+                  size='small'
+                  variant='outlined'
+                  clickable
+                  icon={<Add fontSize='small' />}
+                  sx={{ color: 'text.disabled', borderColor: 'divider', fontSize: '0.7rem' }}
+                />
+              </Box>
+            )}
           </PageWrapper>
           <Box sx={{ display: { xs: 'none', lg: 'flex' }, maxWidth: 300, width: '100%' }} className='ad-wrapper'>
             <GoogleAd adSlot='5542566407' />

@@ -1,6 +1,6 @@
 import { useLoaderData, useParams } from 'react-router-dom'
 import { Box, Chip, IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BarChart as BarChartIcon, DonutLarge, HowToVote, Fullscreen, FullscreenExit } from '@mui/icons-material'
 import { useVoteCounts } from '../components/poll/OptionsList'
@@ -21,7 +21,23 @@ export default function PresentPoll () {
   const coloredOptions = useMemo(() => assignColors(data.options), [data.options])
   const total = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
 
-  useEffect(() => { if (duration <= 0) setClosed(true) }, [duration])
+  const chartRef = useRef(null)
+  const [chartSize, setChartSize] = useState({ w: 0, h: 0 })
+
+  useEffect(() => {
+    const el = chartRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => {
+      setChartSize({ w: entry.contentRect.width, h: entry.contentRect.height })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const scale = useMemo(() => chartSize.w > 0 ? Math.min(chartSize.w / 480, chartSize.h / 320, 2.5) : 1, [chartSize])
+  const pieSize = useMemo(() => chartSize.h > 0 ? Math.round(Math.min(chartSize.h * 0.8, chartSize.w * 0.45, 520)) : 320, [chartSize])
+
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -67,12 +83,12 @@ export default function PresentPoll () {
         </Stack>
       </Stack>
 
-      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Box ref={chartRef} sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {total === 0
           ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
           : viewMode === 'bars'
-            ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} /></Box>
-            : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={320} />}
+            ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} scale={scale} /></Box>
+            : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />}
       </Box>
     </Box>
   )

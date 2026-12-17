@@ -1,54 +1,9 @@
 /* eslint-disable react/prop-types, react/jsx-closing-tag-location */
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useSpring, animated } from '@react-spring/web'
+import { useEffect, useRef, useState } from 'react'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 
 const DEFAULT_SIZE = 220
-
-function LegendItem ({ seg, index, animated: didAnimate, t, compact = false }) {
-  const spring = useSpring({
-    from: { opacity: 0, x: 16 },
-    to: { opacity: 1, x: 0 },
-    delay: didAnimate ? 0 : index * 80,
-    config: { tension: 60, friction: 18 }
-  })
-  const fs = compact ? 11 : 12
-  return (
-    <animated.div style={{ ...spring, display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ width: compact ? 8 : 10, height: compact ? 8 : 10, borderRadius: '50%', backgroundColor: seg.color, flexShrink: 0 }} />
-      {!compact && seg.image && <img src={seg.image} alt={seg.title} style={{ width: 28, height: 28, borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />}
-      <span style={{ fontSize: fs, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.title}</span>
-      <span style={{ fontSize: fs, color: '#888', whiteSpace: 'nowrap' }}>{Math.round(seg.fraction * 100)}%{!compact && ` · ${seg.value} ${t('chart.votes')}`}</span>
-    </animated.div>
-  )
-}
-
-function DonutSegment ({ color, startAngle, fraction, entryDelay, animated: didAnimate, circumference, r, center, stroke }) {
-  const dash = fraction * circumference
-  const rotation = startAngle * 360 - 90
-
-  const spring = useSpring({
-    val: dash,
-    from: { val: didAnimate ? dash : 0 },
-    delay: didAnimate ? 0 : entryDelay,
-    config: didAnimate
-      ? { tension: 180, friction: 24 }
-      : { tension: 60, friction: 18 }
-  })
-
-  return (
-    <animated.circle
-      cx={center} cy={center} r={r}
-      fill='none'
-      stroke={color}
-      strokeWidth={stroke}
-      strokeDasharray={spring.val.to(v => `${Math.max(0, v)} ${Math.max(0, circumference - v)}`)}
-      strokeDashoffset={circumference / 4}
-      style={{ transformOrigin: `${center}px ${center}px`, transform: `rotate(${rotation}deg)` }}
-    />
-  )
-}
 
 const toData = (options, counts) => {
   const total = options.reduce((s, o) => s + (counts[o.id] || 0), 0)
@@ -67,17 +22,22 @@ const toData = (options, counts) => {
   return { segments, all }
 }
 
-const PieChartView = memo(({ options, voteCounts, size = DEFAULT_SIZE }) => {
+const PieChartView = ({ options, voteCounts, size = DEFAULT_SIZE }) => {
   const STROKE = 32
   const R = (size - STROKE) / 2
   const CIRCUMFERENCE = 2 * Math.PI * R
   const CENTER = size / 2
   const { t } = useTranslation()
   const [hovered, setHovered] = useState(null)
-  const [animated, setAnimated] = useState(false)
-  const [data, setData] = useState(() => toData(options, voteCounts))
+  const [mounted, setMounted] = useState(false)
+  const data = toData(options, voteCounts)
   const [containerWidth, setContainerWidth] = useState(0)
   const containerRef = useRef(null)
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     const el = containerRef.current
@@ -87,41 +47,34 @@ const PieChartView = memo(({ options, voteCounts, size = DEFAULT_SIZE }) => {
     return () => ro.disconnect()
   }, [])
 
-  useEffect(() => {
-    const t = setTimeout(() => setAnimated(true), 800)
-    return () => clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    if (animated) setData(toData(options, voteCounts))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voteCounts, animated])
-
-  const total = useMemo(() => data.segments.reduce((s, d) => s + d.value, 0), [data])
+  const total = data.segments.reduce((s, d) => s + d.value, 0)
   const h = hovered != null ? data.segments[hovered] : null
-  const sorted = useMemo(() => [...data.all].sort((a, b) => b.value - a.value), [data])
+  const sorted = [...data.all].sort((a, b) => b.value - a.value)
   const compact = containerWidth > 0 && containerWidth < size + 150
+  const fs = compact ? 11 : 12
 
   return (
     <div ref={containerRef} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, overflow: 'hidden' }}>
-      <div style={{ position: 'relative', width: size, height: size }}>
+      <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
         <svg width={size} height={size}>
-          {data.segments.map((seg, i) => (
-            <DonutSegment key={seg.id} color={seg.color} startAngle={seg.offset} fraction={seg.fraction} entryDelay={i * 80} animated={animated} circumference={CIRCUMFERENCE} r={R} center={CENTER} stroke={STROKE} />
-          ))}
           {data.segments.map((seg, i) => {
-            const dash = seg.fraction * CIRCUMFERENCE
+            const dash = mounted ? seg.fraction * CIRCUMFERENCE : 0
+            const gap = mounted ? CIRCUMFERENCE - dash : CIRCUMFERENCE
             const rotation = seg.offset * 360 - 90
             return (
               <circle
-                key={`hit-${seg.id}`}
+                key={seg.id}
                 cx={CENTER} cy={CENTER} r={R}
                 fill='none'
-                strokeWidth={STROKE + 8}
-                stroke='transparent'
-                strokeDasharray={`${dash} ${CIRCUMFERENCE - dash}`}
+                stroke={seg.color}
+                strokeWidth={STROKE}
+                strokeDasharray={`${dash} ${gap}`}
                 strokeDashoffset={CIRCUMFERENCE / 4}
-                style={{ cursor: 'pointer', transformOrigin: `${CENTER}px ${CENTER}px`, transform: `rotate(${rotation}deg)` }}
+                style={{
+                  transformOrigin: `${CENTER}px ${CENTER}px`,
+                  transform: `rotate(${rotation}deg)`,
+                  transition: mounted ? `stroke-dasharray 0.5s ease ${i * 80}ms` : 'none'
+                }}
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
               />
@@ -143,13 +96,18 @@ const PieChartView = memo(({ options, voteCounts, size = DEFAULT_SIZE }) => {
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 0, maxHeight: size, overflowY: 'auto', overflowX: 'hidden', paddingRight: 4, scrollbarWidth: 'thin', scrollbarColor: 'rgba(128,128,128,0.25) transparent' }}>
-        {sorted.map((seg, i) => (
-          <LegendItem key={seg.id} seg={seg} index={i} animated={animated} t={t} compact={compact} />
+        {sorted.map((seg) => (
+          <div key={seg.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: compact ? 8 : 10, height: compact ? 8 : 10, borderRadius: '50%', backgroundColor: seg.color, flexShrink: 0 }} />
+            {!compact && seg.image && <img src={seg.image} alt={seg.title} style={{ width: 28, height: 28, borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />}
+            <span style={{ fontSize: fs, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.title}</span>
+            <span style={{ fontSize: fs, color: '#888', whiteSpace: 'nowrap' }}>{Math.round(seg.fraction * 100)}%{!compact && ` · ${seg.value} ${t('chart.votes')}`}</span>
+          </div>
         ))}
       </div>
     </div>
   )
-})
+}
 
 PieChartView.displayName = 'PieChartView'
 

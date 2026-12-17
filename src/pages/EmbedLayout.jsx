@@ -1,8 +1,9 @@
 import { createTheme, CssBaseline, responsiveFontSizes, ThemeProvider } from '@mui/material'
-import { Suspense, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 import { indigo } from '@mui/material/colors'
 import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
+import { supabase } from '../supabase/init'
 
 const VALID_THEMES = ['light', 'dark']
 
@@ -31,11 +32,23 @@ function EmbedLayoutInner () {
   const paramTheme = searchParams.get('theme')
   const mode = VALID_THEMES.includes(paramTheme) ? paramTheme : systemMode
   const theme = useMemo(() => buildTheme(mode), [mode])
+  const [authReady, setAuthReady] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        supabase.auth.signInAnonymously().then(() => setAuthReady(true))
+      } else {
+        setAuthReady(true)
+      }
+    })
+  }, [])
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Suspense fallback={null}>
-        <Outlet />
+        {authReady && <Outlet />}
       </Suspense>
     </ThemeProvider>
   )

@@ -71,7 +71,8 @@ export default {
     created: 'Creada el {{date}}',
     seeResults: 'Ver resultados',
     backToVote: 'Volver a votar',
-    ctaBtn: 'Crea tu propia encuesta'
+    ctaBtn: 'Crea tu propia encuesta',
+    noVotesYet: 'Sin votos aún'
   },
   share: {
     copyLink: 'Copiar enlace',

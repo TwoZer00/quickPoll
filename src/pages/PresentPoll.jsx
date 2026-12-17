@@ -67,9 +67,12 @@ export default function PresentPoll () {
         </Stack>
       </Stack>
 
-      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
-        {viewMode === 'bars' && <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} /></Box>}
-        {viewMode === 'pie' && <PieChartView options={coloredOptions} voteCounts={voteCounts} size={320} />}
+      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {total === 0
+          ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
+          : viewMode === 'bars'
+            ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} /></Box>
+            : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={320} />}
       </Box>
     </Box>
   )

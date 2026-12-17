@@ -1,4 +1,3 @@
-import dayjs from 'dayjs'
 /**
  *
  * @param {string} date miliseconds
@@ -7,7 +6,7 @@ import dayjs from 'dayjs'
  */
 function isPollClosed (date, durationMinutes = 30) {
   const ms = date?.seconds ? date.seconds * 1000 : date
-  return dayjs().diff(dayjs(ms), 'm') >= durationMinutes
+  return (Date.now() - ms) / 60000 >= durationMinutes
 }
 
 export {

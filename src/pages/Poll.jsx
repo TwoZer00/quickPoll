@@ -62,7 +62,7 @@ export default function Poll () {
       })
   }
   useEffect(() => {
-    if (duration <= 0) {
+    if (duration !== undefined && duration <= 0) {
       setData((value) => { return { ...value, closed: true } })
       setMessage({ message: t('poll.justClosed'), severity: 'info' })
     }

@@ -71,7 +71,8 @@ export default {
     created: 'Created {{date}}',
     seeResults: 'See results',
     backToVote: 'Back to vote',
-    ctaBtn: 'Create your own poll'
+    ctaBtn: 'Create your own poll',
+    noVotesYet: 'No votes yet'
   },
   share: {
     copyLink: 'Copy poll link',

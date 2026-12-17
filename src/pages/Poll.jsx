@@ -53,7 +53,6 @@ export default function Poll () {
         setOptions(options.map(o => ({ ...o, voted: o.id === selectedOption })))
         setOption(selectedOption)
         track('poll_voted', { pollId: id })
-        setMessage({ message: t('poll.vote'), severity: 'success' })
         setState(requestStateEnum.success)
       }).catch((error) => {
         revertOptimistic(lastVote?.id, selectedOption)

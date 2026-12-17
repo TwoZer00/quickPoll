@@ -1,7 +1,7 @@
 /* eslint-disable promise/param-names, react-hooks/exhaustive-deps, react/jsx-indent, react/jsx-closing-tag-location */
 import { Alert, Box, createTheme, CssBaseline, Dialog, DialogTitle, Divider, Link as MuiLink, List, responsiveFontSizes, Slide, Snackbar, ThemeProvider, Typography } from '@mui/material'
 import { Link, Outlet, useNavigate, useNavigation, useParams } from 'react-router-dom'
-import React, { Suspense, useEffect, useMemo, useState } from 'react'
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 
 import Menu, { PollListItem } from '../components/Menu'
 import QuickPollLogo from '../components/QuickPollLogo'
@@ -91,17 +91,23 @@ function InitAuthInner () {
 
   const isFirstLoad = !sessionStorage.getItem('app_loaded')
   const [authReady, setAuthReady] = useState(!isFirstLoad)
+  const authDoneRef = useRef(false)
+  const animDoneRef = useRef(false)
   const navigation = useNavigation()
   const isLoading = navigation.state === 'loading'
 
-  useEffect(() => {
-    if (!isFirstLoad) return
-    Promise.all([
-      supabase.auth.getSession(),
-      new Promise(r => setTimeout(r, 4000))
-    ]).then(() => {
+  const tryReady = () => {
+    if (authDoneRef.current && animDoneRef.current) {
       sessionStorage.setItem('app_loaded', '1')
       setAuthReady(true)
+    }
+  }
+
+  useEffect(() => {
+    if (!isFirstLoad) return
+    supabase.auth.getSession().then(() => {
+      authDoneRef.current = true
+      tryReady()
     })
   }, [])
 
@@ -111,7 +117,7 @@ function InitAuthInner () {
         <CssBaseline />
         {!authReady
           ? <Box sx={{ display: 'flex', width: '100dvw', height: '100dvh', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
-            <QuickPollLogo size='lg' loading />
+            <QuickPollLogo size='lg' loading onAnimationEnd={() => { animDoneRef.current = true; tryReady() }} />
             </Box>
           : <Box sx={{
             display: 'flex',

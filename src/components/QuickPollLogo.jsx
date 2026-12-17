@@ -3,7 +3,7 @@ import { Box, useTheme } from '@mui/material'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { useSpring, useSpringValue, animated } from '@react-spring/web'
 
-export default function QuickPollLogo ({ size = 'md', loading = false, spinner = false }) {
+export default function QuickPollLogo ({ size = 'md', loading = false, spinner = false, onAnimationEnd }) {
   const theme = useTheme()
   const primary = theme.palette.primary.main
   const textColor = theme.palette.text.primary
@@ -61,6 +61,7 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
     const t2 = setTimeout(() => {
       setPhase('hiding')
       sessionStorage.setItem('app_loaded', '1')
+      onAnimationEnd?.()
     }, 2100)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [loading, spinner])

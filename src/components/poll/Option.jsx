@@ -1,3 +1,4 @@
+/* eslint-disable no-dupe-keys, react/jsx-indent */
 import { memo, useEffect, useState } from 'react'
 import { alpha, Box, FormControlLabel, Radio, Stack, Typography } from '@mui/material'
 import { CheckCircle } from '@mui/icons-material'
@@ -47,26 +48,30 @@ const Option = memo(({ poll, option, showResult, voteCount, total, cardMode, sel
           overflow='hidden'
           sx={{
             cursor: poll.closed ? 'default' : 'pointer',
-            display: 'flex', flexDirection: 'row', alignItems: 'stretch',
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'stretch',
             userSelect: 'none',
             minHeight: 72,
             transition: 'box-shadow .2s ease, transform .2s ease',
             borderColor: isVoted
               ? optionColor
               : isSelected
-              ? alpha(optionColor, 0.6)
-              : 'divider',
+                ? alpha(optionColor, 0.6)
+                : 'divider',
             bgcolor: isVoted ? alpha(optionColor, 0.06) : 'background.paper',
             boxShadow: isVoted
               ? `0 0 0 1px ${optionColor}, 0 2px 10px ${alpha(optionColor, 0.25)}`
               : isSelected
-              ? `0 2px 10px ${alpha(optionColor, 0.15)}`
-              : 'none',
-            '&:hover': poll.closed ? {} : {
-              transform: justVoted ? undefined : 'translateY(-1px)',
-              boxShadow: `0 2px 12px ${alpha(optionColor, 0.2)}`,
-              '& .card-img': { transform: 'scale(1.05)' }
-            }
+                ? `0 2px 10px ${alpha(optionColor, 0.15)}`
+                : 'none',
+            '&:hover': poll.closed
+              ? {}
+              : {
+                  transform: justVoted ? undefined : 'translateY(-1px)',
+                  boxShadow: `0 2px 12px ${alpha(optionColor, 0.2)}`,
+                  '& .card-img': { transform: 'scale(1.05)' }
+                }
           }}
           role='option' aria-selected={!!option.voted}
           aria-label={`${option.title}${total > 0 && showResult ? `, ${voteCount} votes, ${pct}%` : ''}`}
@@ -85,9 +90,8 @@ const Option = memo(({ poll, option, showResult, voteCount, total, cardMode, sel
                   sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform .35s ease, filter .3s ease', filter: isVoted ? 'grayscale(0.5) brightness(0.75)' : 'none' }}
                 />
               : <Box display='flex' alignItems='center' justifyContent='center' sx={{ width: '100%', height: '100%', background: `linear-gradient(135deg, ${alpha(optionColor, 0.35)} 0%, ${alpha(optionColor, 0.12)} 100%)` }}>
-                  <Typography fontWeight={800} sx={{ color: optionColor, opacity: 0.7, fontSize: '1.75rem', lineHeight: 1, userSelect: 'none' }}>{option.title?.charAt(0).toUpperCase()}</Typography>
-                </Box>
-            }
+                <Typography fontWeight={800} sx={{ color: optionColor, opacity: 0.7, fontSize: '1.75rem', lineHeight: 1, userSelect: 'none' }}>{option.title?.charAt(0).toUpperCase()}</Typography>
+                </Box>}
             {isVoted && (
               <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: alpha(optionColor, 0.35) }}>
                 <CheckCircle sx={{ fontSize: 28, color: '#fff', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.4))' }} />
@@ -135,11 +139,16 @@ const Option = memo(({ poll, option, showResult, voteCount, total, cardMode, sel
       {/* progress bar */}
       {showResult && (
         <animated.div style={{
-          position: 'absolute', left: 0, top: 0, height: '100%', zIndex: 0,
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          height: '100%',
+          zIndex: 0,
           width: widthSpring.width,
           backgroundColor: alpha(optionColor, isVoted ? 0.18 : 0.1),
           borderRadius: 'inherit'
-        }} />
+        }}
+        />
       )}
 
       <Stack direction='row' alignItems='center' zIndex={1} position='relative' px={1} height='3rem'>

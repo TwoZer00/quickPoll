@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 const CRAWLER_RE = /bot|crawl|slurp|spider|mediapartners|facebookexternalhit|twitterbot|whatsapp|telegram|discord|slack|linkedin/i
 const SUPABASE_URL = Deno.env.get('VITE_SUPABASE_URL')
 const SUPABASE_ANON_KEY = Deno.env.get('VITE_SUPABASE_ANON_KEY')
@@ -21,7 +22,7 @@ export default async (request, context) => {
     if (!poll) return context.next()
 
     const title = `${poll.title} — QuickPoll`
-    const description = `Vote on this poll and see live results. No sign-up required.`
+    const description = 'Vote on this poll and see live results. No sign-up required.'
     const pollUrl = `${BASE_URL}${url.pathname}`
 
     const html = `<!doctype html>

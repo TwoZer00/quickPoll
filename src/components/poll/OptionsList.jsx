@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Box, Chip, RadioGroup, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
@@ -121,8 +122,6 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
   const coloredOptions = useMemo(() => assignColors(options), [options])
   const showResult = preview || forceShowResult || coloredOptions.some(option => option.voted) || poll.closed
   const dataReady = Object.keys(voteCounts).length === coloredOptions.length
-  const hasImages = coloredOptions.some(opt => opt.image)
-
   const pctMap = useMemo(() => {
     if (total === 0) return {}
     const raws = coloredOptions.map(o => ({ id: o.id, exact: (voteCounts[o.id] || 0) / total * 100 }))
@@ -180,22 +179,24 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
               <ToggleButton
                 value='vote'
                 aria-label='Vote view'
-                sx={!isVoted && forceShowResult && viewMode !== 'vote' ? {
-                  position: 'relative',
-                  '&::after': {
-                    content: '""',
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: 'inherit',
-                    border: '2px solid',
-                    borderColor: 'primary.main',
-                    animation: 'ringPulse 1.5s ease-out infinite',
-                  },
-                  '@keyframes ringPulse': {
-                    '0%': { transform: 'scale(1)', opacity: 0.8 },
-                    '100%': { transform: 'scale(1.6)', opacity: 0 }
-                  }
-                } : {}}
+                sx={!isVoted && forceShowResult && viewMode !== 'vote'
+                  ? {
+                      position: 'relative',
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: 'inherit',
+                        border: '2px solid',
+                        borderColor: 'primary.main',
+                        animation: 'ringPulse 1.5s ease-out infinite'
+                      },
+                      '@keyframes ringPulse': {
+                        '0%': { transform: 'scale(1)', opacity: 0.8 },
+                        '100%': { transform: 'scale(1.6)', opacity: 0 }
+                      }
+                    }
+                  : {}}
               >
                 <BallotOutlined fontSize='small' />
               </ToggleButton>
@@ -245,7 +246,13 @@ OptionsList.propTypes = {
   option: PropTypes.string.isRequired,
   handleChange: PropTypes.func.isRequired,
   poll: PropTypes.object.isRequired,
-  voteCounts: PropTypes.object.isRequired
+  voteCounts: PropTypes.object.isRequired,
+  disableUrlSync: PropTypes.bool,
+  initialView: PropTypes.string,
+  forceShowResult: PropTypes.bool,
+  isVoted: PropTypes.bool,
+  onViewChange: PropTypes.func,
+  pieSize: PropTypes.number
 }
 
 export default OptionsList

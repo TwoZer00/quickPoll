@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { Box, Button, Paper, Switch, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import TimeRemain from './poll/TimeRemain'
-import OptionsList, { useVoteCounts } from './poll/OptionsList'
+import OptionsList from './poll/OptionsList'
 const MOCK_DURATION_MINUTES = 30
 const MOCK_DURATION_SECONDS = MOCK_DURATION_MINUTES * 60
 

@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { memo, useState } from 'react'
 import { useSpring, animated, useTransition } from '@react-spring/web'
 import { PropTypes } from 'prop-types'

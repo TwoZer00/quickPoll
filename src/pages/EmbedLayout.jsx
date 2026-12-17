@@ -2,8 +2,7 @@ import { createTheme, CssBaseline, responsiveFontSizes, ThemeProvider } from '@m
 import { Suspense, useMemo } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 import { indigo } from '@mui/material/colors'
-import { ColorModeProvider } from '../hook/useColorMode'
-import useColorMode from '../hook/useColorMode'
+import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
 
 const VALID_THEMES = ['light', 'dark']
 

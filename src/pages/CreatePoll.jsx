@@ -1,7 +1,7 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { Add, Launch, Remove, AddPhotoAlternate, Close } from '@mui/icons-material'
+import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { AccessTime } from '@mui/icons-material'
+
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPoll, requestStateEnum } from '../supabase/utils'
@@ -174,14 +174,20 @@ export default function CreatePoll () {
 
           <Divider />
 
-          <Box ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
-            flex: 1, minHeight: 0, py: 1, overflowY: 'auto', pr: 0.5,
-            scrollbarWidth: 'thin',
-            scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
-            '&::-webkit-scrollbar': { width: 4 },
-            '&::-webkit-scrollbar-track': { background: 'transparent' },
-            '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
-          }}>
+          <Box
+            ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
+              flex: 1,
+              minHeight: 0,
+              py: 1,
+              overflowY: 'auto',
+              pr: 0.5,
+              scrollbarWidth: 'thin',
+              scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
+              '&::-webkit-scrollbar': { width: 4 },
+              '&::-webkit-scrollbar-track': { background: 'transparent' },
+              '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
+            }}
+          >
             {options.map(item => (
               <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
                 {item.imagePreview && (

@@ -45,9 +45,9 @@ export default function FadeScroll ({ children, sx, snap = false, ...props }) {
           '&::-webkit-scrollbar-thumb': {
             borderRadius: 4,
             background: 'rgba(128,128,128,0.25)',
-            '&:hover': { background: 'rgba(128,128,128,0.45)' },
+            '&:hover': { background: 'rgba(128,128,128,0.45)' }
           },
-          ...sx,
+          ...sx
         }}
         {...props}
       >
@@ -60,5 +60,5 @@ export default function FadeScroll ({ children, sx, snap = false, ...props }) {
 FadeScroll.propTypes = {
   children: PropTypes.node.isRequired,
   sx: PropTypes.object,
-  snap: PropTypes.bool,
+  snap: PropTypes.bool
 }

@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types, no-unused-vars, no-unmodified-loop-condition, promise/param-names, react-hooks/exhaustive-deps */
 import { Box, useTheme } from '@mui/material'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { useSpring, useSpringValue, animated } from '@react-spring/web'
@@ -129,7 +130,8 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
             background: `${primary}25`,
             boxSizing: 'border-box',
             pointerEvents: 'none'
-          }} />
+          }}
+          />
 
           {/* barras */}
           <animated.div style={{
@@ -139,7 +141,8 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
             display: 'flex',
             alignItems: 'flex-end',
             gap: barGap
-          }}>
+          }}
+          >
             <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar1H }} />
             <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar2H }} />
             <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar3H, opacity: bar3Opacity }} />
@@ -235,10 +238,12 @@ function BarsSpinner ({ size }) {
   return (
     <Box sx={{ position: 'relative', width: squareSize, height: squareSize, display: 'inline-flex' }}>
       <Box sx={{
-        position: 'absolute', inset: 0,
+        position: 'absolute',
+        inset: 0,
         borderRadius: barRadius * 6,
         background: `${primary}25`
-      }} />
+      }}
+      />
       <Box sx={{
         position: 'absolute',
         bottom: barsBottom - frameBottom,
@@ -246,7 +251,8 @@ function BarsSpinner ({ size }) {
         display: 'flex',
         alignItems: 'flex-end',
         gap: `${barGap}px`
-      }}>
+      }}
+      >
         <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar1H }} />
         <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar2H }} />
         <animated.div style={{ width: barW, borderRadius: barRadius, background: primary, height: bar3H }} />

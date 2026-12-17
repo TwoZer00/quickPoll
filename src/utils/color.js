@@ -16,7 +16,7 @@ export function getDominantColor (file) {
       ctx.drawImage(img, 0, 0, SIZE, SIZE)
       URL.revokeObjectURL(url)
       const { data } = ctx.getImageData(0, 0, SIZE, SIZE)
-      let r = 0, g = 0, b = 0, count = 0
+      let r = 0; let g = 0; let b = 0; let count = 0
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] < 128) continue // skip transparent
         r += data[i]; g += data[i + 1]; b += data[i + 2]; count++
@@ -71,12 +71,14 @@ function hexToHue (hex) {
   const r = parseInt(hex.slice(1, 3), 16) / 255
   const g = parseInt(hex.slice(3, 5), 16) / 255
   const b = parseInt(hex.slice(5, 7), 16) / 255
-  const max = Math.max(r, g, b), min = Math.min(r, g, b)
+  const max = Math.max(r, g, b); const min = Math.min(r, g, b)
   if (max === min) return null
   const d = max - min
-  let h = max === r ? (g - b) / d + (g < b ? 6 : 0)
-    : max === g ? (b - r) / d + 2
-    : (r - g) / d + 4
+  const h = max === r
+    ? (g - b) / d + (g < b ? 6 : 0)
+    : max === g
+      ? (b - r) / d + 2
+      : (r - g) / d + 4
   return (h / 6) * 360
 }
 

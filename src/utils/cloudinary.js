@@ -13,9 +13,9 @@ export async function uploadImage (file) {
     body: formData
   })
   if (!res.ok) throw new Error('Image upload failed')
-  const { public_id } = await res.json()
+  const { secure_url: url, public_id: publicId } = await res.json() // eslint-disable-line no-unused-vars
   return {
-    url: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/q_auto:low,f_auto,w_200/${public_id}`,
-    public_id
+    url: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/q_auto:low,f_auto,w_200/${publicId}`,
+    public_id: publicId
   }
 }

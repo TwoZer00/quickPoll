@@ -1,14 +1,7 @@
-import './i18n/index.js'
+import i18n from './i18n/index.js'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { RouterProvider, createBrowserRouter, Navigate } from 'react-router-dom'
-const Home = React.lazy(() => import('./pages/Home'))
-const CreatePoll = React.lazy(() => import('./pages/CreatePoll'))
-const Poll = React.lazy(() => import('./pages/Poll'))
-const Terms = React.lazy(() => import('./pages/Terms'))
-const Privacy = React.lazy(() => import('./pages/Privacy'))
-const EmbedPoll = React.lazy(() => import('./pages/EmbedPoll'))
-const PresentPoll = React.lazy(() => import('./pages/PresentPoll'))
+import { RouterProvider, createBrowserRouter, Navigate, useParams } from 'react-router-dom'
 import InitAuth from './pages/InitAuth'
 import EmbedLayout from './pages/EmbedLayout'
 import PresentLayout from './pages/PresentLayout'
@@ -16,13 +9,20 @@ import { getOptions, getPoll } from './supabase/utils'
 import { saveLastPoll } from './utils/storage'
 import Error from './pages/Error'
 import ErrorBoundary from './components/ErrorBoundary'
-import { useParams } from 'react-router-dom'
+
 import { isPollClosed } from './utils/utils'
 import CError from './error/Error'
 import { Box } from '@mui/material'
-import i18n from './i18n/index.js'
+
 import { track } from './utils/analytics'
 import QuickPollLogo from './components/QuickPollLogo'
+const Home = React.lazy(() => import('./pages/Home'))
+const CreatePoll = React.lazy(() => import('./pages/CreatePoll'))
+const Poll = React.lazy(() => import('./pages/Poll'))
+const Terms = React.lazy(() => import('./pages/Terms'))
+const Privacy = React.lazy(() => import('./pages/Privacy'))
+const EmbedPoll = React.lazy(() => import('./pages/EmbedPoll'))
+const PresentPoll = React.lazy(() => import('./pages/PresentPoll'))
 
 const SUPPORTED_LANGS = ['en', 'es']
 

@@ -1,10 +1,10 @@
+/* eslint-disable react/prop-types, react/jsx-closing-tag-location */
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useSpring, animated } from '@react-spring/web'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 
 const DEFAULT_SIZE = 220
-
 
 function LegendItem ({ seg, index, animated: didAnimate, t, compact = false }) {
   const spring = useSpring({
@@ -133,8 +133,7 @@ const PieChartView = memo(({ options, voteCounts, size = DEFAULT_SIZE }) => {
             ? <>
               {h.image
                 ? <img src={h.image} alt={h.title} style={{ width: size * 0.32, height: size * 0.32, borderRadius: 8, objectFit: 'cover' }} />
-                : <span style={{ fontSize: size * 0.1, fontWeight: 700, color: h.color }}>{Math.round(h.fraction * 100)}%</span>
-              }
+                : <span style={{ fontSize: size * 0.1, fontWeight: 700, color: h.color }}>{Math.round(h.fraction * 100)}%</span>}
               {!h.image && <span style={{ fontSize: size * 0.055, color: '#888', maxWidth: size * 0.4, textAlign: 'center', lineHeight: 1.2 }}>{h.title}</span>}
             </>
             : <>

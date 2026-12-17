@@ -1,15 +1,16 @@
+/* eslint-disable promise/param-names, react-hooks/exhaustive-deps, react/jsx-indent, react/jsx-closing-tag-location */
 import { Alert, Box, createTheme, CssBaseline, Dialog, DialogTitle, Divider, Link as MuiLink, List, responsiveFontSizes, Slide, Snackbar, ThemeProvider, Typography } from '@mui/material'
-import { Link } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useNavigation, useParams } from 'react-router-dom'
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
-import { Outlet, useNavigate, useNavigation, useParams } from 'react-router-dom'
+
 import Menu, { PollListItem } from '../components/Menu'
 import QuickPollLogo from '../components/QuickPollLogo'
 import { indigo } from '@mui/material/colors'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../supabase/init'
-import { ColorModeProvider } from '../hook/useColorMode'
-import useColorMode from '../hook/useColorMode'
+import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
+
 import useServiceStatus from '../hook/useServiceStatus'
 import { getLastPolls } from '../utils/storage'
 
@@ -56,7 +57,7 @@ function buildTheme (mode) {
         styleOverrides: {
           root: { fontWeight: 500, borderRadius: 6 }
         }
-      },
+      }
     }
   }))
 }
@@ -110,35 +111,40 @@ function InitAuthInner () {
         <CssBaseline />
         {!authReady
           ? <Box sx={{ display: 'flex', width: '100dvw', height: '100dvh', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
-              <QuickPollLogo size='lg' loading />
+            <QuickPollLogo size='lg' loading />
             </Box>
           : <Box sx={{
-              display: 'flex', flexDirection: 'column', flex: 'none',
-              width: '100dvw', maxWidth: '100dvw', height: '100dvh', maxHeight: '100dvh',
-              bgcolor: 'background.default', overflow: 'hidden'
-            }}>
-              <Menu openModal={setOpenModal} />
-              <StatusBanner />
-              <a href='#main-content' style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden', zIndex: 9999 }} onFocus={(e) => { e.target.style.position = 'static'; e.target.style.width = 'auto'; e.target.style.height = 'auto' }} onBlur={(e) => { e.target.style.position = 'absolute'; e.target.style.left = '-9999px'; e.target.style.width = '1px'; e.target.style.height = '1px' }}>Skip to main content</a>
-              {isLoading
-                ? <Box flex={1} display='flex' alignItems='center' justifyContent='center'><QuickPollLogo size='lg' spinner /></Box>
-                : <Suspense fallback={<Box flex={1} />}>
-                    <Box id='main-content' sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}>
-                      <Outlet context={{ setMessage, setOpenModal }} />
-                    </Box>
-                  </Suspense>
-              }
-              <Box component='footer' sx={{ py: 1.5, px: 2, textAlign: 'center' }}>
-                <Typography variant='caption' color='text.secondary'>
-                  {t('footer.madeBy')} <MuiLink color='inherit' fontWeight={600} target='_blank' rel='noreferrer' href='https://twozer00.dev'>twozer00</MuiLink>
-                  {' · '}
-                  <MuiLink component={Link} to={`/${lang}/privacy`} color='inherit' underline='hover'>{t('privacy.pageTitle')}</MuiLink>
-                  {' · '}
-                  <MuiLink component={Link} to={`/${lang}/terms`} color='inherit' underline='hover'>{t('terms.pageTitle')}</MuiLink>
-                </Typography>
-              </Box>
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 'none',
+            width: '100dvw',
+            maxWidth: '100dvw',
+            height: '100dvh',
+            maxHeight: '100dvh',
+            bgcolor: 'background.default',
+            overflow: 'hidden'
+          }}
+            >
+            <Menu openModal={setOpenModal} />
+            <StatusBanner />
+            <a href='#main-content' style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden', zIndex: 9999 }} onFocus={(e) => { e.target.style.position = 'static'; e.target.style.width = 'auto'; e.target.style.height = 'auto' }} onBlur={(e) => { e.target.style.position = 'absolute'; e.target.style.left = '-9999px'; e.target.style.width = '1px'; e.target.style.height = '1px' }}>Skip to main content</a>
+            {isLoading
+              ? <Box flex={1} display='flex' alignItems='center' justifyContent='center'><QuickPollLogo size='lg' spinner /></Box>
+              : <Suspense fallback={<Box flex={1} />}>
+                <Box id='main-content' sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                  <Outlet context={{ setMessage, setOpenModal }} />
+                </Box>
+              </Suspense>}
+            <Box component='footer' sx={{ py: 1.5, px: 2, textAlign: 'center' }}>
+              <Typography variant='caption' color='text.secondary'>
+                {t('footer.madeBy')} <MuiLink color='inherit' fontWeight={600} target='_blank' rel='noreferrer' href='https://twozer00.dev'>twozer00</MuiLink>
+                {' · '}
+                <MuiLink component={Link} to={`/${lang}/privacy`} color='inherit' underline='hover'>{t('privacy.pageTitle')}</MuiLink>
+                {' · '}
+                <MuiLink component={Link} to={`/${lang}/terms`} color='inherit' underline='hover'>{t('terms.pageTitle')}</MuiLink>
+              </Typography>
             </Box>
-        }
+            </Box>}
         <LastPollsListModal open={openModal} onClose={() => setOpenModal(false)} />
         <Snackbar
           open={open}

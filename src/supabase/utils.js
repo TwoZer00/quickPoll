@@ -2,13 +2,13 @@ import { supabase } from './init'
 import CError from '../error/Error'
 import { saveLastPoll } from '../utils/storage'
 
-async function ensureAuth() {
+async function ensureAuth () {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) await supabase.auth.signInAnonymously()
   return (await supabase.auth.getUser()).data.user
 }
 
-async function createPoll({ title, options, durationMinutes = 30 }) {
+async function createPoll ({ title, options, durationMinutes = 30 }) {
   title = title.trim()
   options = options
     .filter(o => o.title.trim().length > 0)
@@ -34,7 +34,7 @@ async function createPoll({ title, options, durationMinutes = 30 }) {
   return poll.id
 }
 
-async function getPoll(id) {
+async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
     .select('id, title, created_at, author_id, duration_minutes')
@@ -45,7 +45,7 @@ async function getPoll(id) {
   return poll
 }
 
-async function getOptions(id) {
+async function getOptions (id) {
   const user = await ensureAuth()
 
   const { data: opts, error } = await supabase
@@ -73,7 +73,7 @@ async function getOptions(id) {
   return result
 }
 
-async function setVote({ voteId, pollId }) {
+async function setVote ({ voteId, pollId }) {
   const user = await ensureAuth()
 
   const { error } = await supabase.from('votes').upsert(
@@ -91,7 +91,7 @@ async function setVote({ voteId, pollId }) {
   if (idx !== -1) save({ ...polls[idx], voted: true })
 }
 
-async function getResults(id) {
+async function getResults (id) {
   const { data: opts, error } = await supabase
     .from('options')
     .select('id, title, image, color')

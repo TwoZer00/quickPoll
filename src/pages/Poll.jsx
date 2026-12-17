@@ -97,61 +97,60 @@ export default function Poll () {
           <PageWrapper maxWidth='md' sx={{ p: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box component='form' onSubmit={handleSubmit} width='100%' sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
               <Box component={Paper} width='100%' variant='outlined' elevation={0} sx={{ display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 120px)', overflow: 'hidden' }}>
-              <Box component='main' p={2.5} pb={1} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flexShrink: 0 }}>
-                <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={1}>
-                  {data?.title
-                    ? <Typography variant='h4' component='h1' fontWeight={700} title={data?.title} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data?.title}</Typography>
-                    : <Skeleton variant='text' height={32} width='12ch' />
-                  }
-                  <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
-                </Stack>
-                {data?.user && <Typography variant='body2' color='text.secondary'>{t('poll.by', { name: data.user.name })}</Typography>}
-                {!data?.closed
-                  ? (
-                    <Stack direction='row' alignItems='center' gap={1}>
-                      <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
-                      {totalVotes > 0 && !isVoted && !peekResults && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
-                    </Stack>
-                    )
-                  : (
-                    <Typography variant='caption' color='text.secondary'>
-                      {t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}
-                    </Typography>
-                    )}
-              </Box>
-              <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} onViewChange={(v) => { setViewMode(v); setPeekResults(v !== 'vote') }} forceShowResult={peekResults} isVoted={isVoted} />
-              <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                {!data?.closed && viewMode === 'vote' && (
-                  <>
-                    {!isVoted && Object.values(voteCounts).some(v => v > 0) && (
-                      <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(true); setViewMode('bars') }}>
-                        {t('poll.seeResults')}
-                      </Button>
-                    )}
-                    <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
-                      {isVoted && options.find(o => o.voted)?.id === option && (
-                        <Typography variant='caption' color='text.secondary'>{t('poll.changeVoteHint')}</Typography>
+                <Box component='main' p={2.5} pb={1} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flexShrink: 0 }}>
+                  <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={1}>
+                    {data?.title
+                      ? <Typography variant='h4' component='h1' fontWeight={700} title={data?.title} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data?.title}</Typography>
+                      : <Skeleton variant='text' height={32} width='12ch' />}
+                    <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
+                  </Stack>
+                  {data?.user && <Typography variant='body2' color='text.secondary'>{t('poll.by', { name: data.user.name })}</Typography>}
+                  {!data?.closed
+                    ? (
+                      <Stack direction='row' alignItems='center' gap={1}>
+                        <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+                        {totalVotes > 0 && !isVoted && !peekResults && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
+                      </Stack>
+                      )
+                    : (
+                      <Typography variant='caption' color='text.secondary'>
+                        {t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}
+                      </Typography>
                       )}
-                      <Button
-                        type='submit' variant='contained' color='primary' size='large'
-                        sx={{ px: 4, ...(!isVoted && { animation: 'pulse 2s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { boxShadow: '0 0 0 0 rgba(57,73,171,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(57,73,171,0)' } } }) }}
-                        disabled={!data || (options.find(option => option.voted)?.id === option || state === requestStateEnum.pending)}
-                      >
-                        {isVoted && options.find(o => o.voted)?.id !== option ? t('poll.changeVote') : t('poll.vote')}
-                      </Button>
-                    </Box>
-                  </>
-                )}
-                {!data?.closed && viewMode !== 'vote' && !isVoted && (
-                  <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(false); setViewMode('vote') }}>
-                    {t('poll.backToVote')}
-                  </Button>
-                )}
-                {data?.closed && <Typography variant='body2' color='text.secondary' align='center' sx={{ width: '100%' }}>{t('poll.closed')}</Typography>}
+                </Box>
+                <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} onViewChange={(v) => { setViewMode(v); setPeekResults(v !== 'vote') }} forceShowResult={peekResults} isVoted={isVoted} />
+                <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  {!data?.closed && viewMode === 'vote' && (
+                    <>
+                      {!isVoted && Object.values(voteCounts).some(v => v > 0) && (
+                        <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(true); setViewMode('bars') }}>
+                          {t('poll.seeResults')}
+                        </Button>
+                      )}
+                      <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+                        {isVoted && options.find(o => o.voted)?.id === option && (
+                          <Typography variant='caption' color='text.secondary'>{t('poll.changeVoteHint')}</Typography>
+                        )}
+                        <Button
+                          type='submit' variant='contained' color='primary' size='large'
+                          sx={{ px: 4, ...(!isVoted && { animation: 'pulse 2s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { boxShadow: '0 0 0 0 rgba(57,73,171,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(57,73,171,0)' } } }) }}
+                          disabled={!data || (options.find(option => option.voted)?.id === option || state === requestStateEnum.pending)}
+                        >
+                          {isVoted && options.find(o => o.voted)?.id !== option ? t('poll.changeVote') : t('poll.vote')}
+                        </Button>
+                      </Box>
+                    </>
+                  )}
+                  {!data?.closed && viewMode !== 'vote' && !isVoted && (
+                    <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(false); setViewMode('vote') }}>
+                      {t('poll.backToVote')}
+                    </Button>
+                  )}
+                  {data?.closed && <Typography variant='body2' color='text.secondary' align='center' sx={{ width: '100%' }}>{t('poll.closed')}</Typography>}
+                </Box>
+                <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
               </Box>
-              <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
             </Box>
-          </Box>
             {(isVoted || data?.closed) && (
               <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                 <Chip

@@ -1,3 +1,4 @@
+import { PropTypes } from 'prop-types'
 import { Divider, Link, Typography } from '@mui/material'
 
 function parseInline (text, keyPrefix = '') {
@@ -29,4 +30,8 @@ function parseLine (line, i) {
 
 export function SimpleMarkdown ({ content }) {
   return <>{content.split('\n').map((line, i) => parseLine(line.trim(), i))}</>
+}
+
+SimpleMarkdown.propTypes = {
+  content: PropTypes.string.isRequired
 }

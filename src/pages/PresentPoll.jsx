@@ -1,6 +1,6 @@
-import { useLoaderData } from 'react-router-dom'
+import { useLoaderData, useParams } from 'react-router-dom'
 import { Box, Chip, IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BarChart as BarChartIcon, DonutLarge, HowToVote, Fullscreen, FullscreenExit } from '@mui/icons-material'
 import { useVoteCounts } from '../components/poll/OptionsList'
@@ -8,8 +8,6 @@ import BarChartView from '../components/charts/BarChartView'
 import PieChartView from '../components/charts/PieChartView'
 import TimeRemain from '../components/poll/TimeRemain'
 import { assignColors } from '../utils/color'
-import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
 
 export default function PresentPoll () {
   const data = useLoaderData()
@@ -56,7 +54,8 @@ export default function PresentPoll () {
           </Stack>
         </Stack>
         <Stack direction='row' gap={1} alignItems='center' flexShrink={0}>
-          <ToggleButtonGroup value={viewMode} exclusive onChange={(_, v) => v && setViewMode(v)} size='small'
+          <ToggleButtonGroup
+            value={viewMode} exclusive onChange={(_, v) => v && setViewMode(v)} size='small'
             sx={{ '& .MuiToggleButton-root': { borderRadius: '20px !important', px: 2, minWidth: 48, minHeight: 48, border: '1px solid', borderColor: 'divider' } }}
           >
             <ToggleButton value='bars'><BarChartIcon /></ToggleButton>

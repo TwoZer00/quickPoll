@@ -14,7 +14,7 @@ export default class ErrorBoundary extends React.Component {
       return (
         <>
           <CssBaseline />
-            <Box display='flex' flexDirection='column' justifyContent='center' alignItems='center' minHeight='100dvh' gap={2} p={3} role='alert'>
+          <Box display='flex' flexDirection='column' justifyContent='center' alignItems='center' minHeight='100dvh' gap={2} p={3} role='alert'>
             <Typography
               variant='h3' fontWeight={700} textAlign='center'
               sx={{ background: 'linear-gradient(135deg, #ff6d00 0%, #ffa000 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}

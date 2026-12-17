@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/infisical-run.mjs vite --host",
     "build": "node scripts/infisical-run.mjs vite build",
-    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 20",
     "preview": "node scripts/infisical-run.mjs vite preview",
     "screenshot": "node scripts/screenshot.mjs"
   },

@@ -1,5 +1,6 @@
 import { supabase } from './init'
 import CError from '../error/Error'
+import { saveLastPoll } from '../utils/storage'
 
 async function ensureAuth() {
   const { data: { session } } = await supabase.auth.getSession()
@@ -29,9 +30,7 @@ async function createPoll({ title, options, durationMinutes = 30 }) {
     .insert(unique.map(o => ({ poll_id: poll.id, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null })))
   if (optError) throw CError.fromError(optError)
 
-  const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
-  lastPolls.push({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, author: user.id, durationMinutes })
-  sessionStorage.setItem('lastPolls', JSON.stringify(lastPolls))
+  saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
   return poll.id
 }
 
@@ -43,14 +42,6 @@ async function getPoll(id) {
     .single()
   if (error || !data) throw CError.fromCode(15)
   const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes }
-
-  const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
-  const idx = lastPolls.findIndex(p => p.id === id)
-  if (idx !== -1) {
-    lastPolls[idx] = { ...lastPolls[idx], createdAt: poll.createdAt }
-    sessionStorage.setItem('lastPolls', JSON.stringify(lastPolls))
-  }
-
   return poll
 }
 
@@ -73,12 +64,10 @@ async function getOptions(id) {
   const result = opts.map(o => ({ ...o, voted: o.id === votedId }))
 
   if (votedId) {
-    const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
-    const idx = lastPolls.findIndex(p => p.id === id)
-    if (idx !== -1 && !lastPolls[idx].voted) {
-      lastPolls[idx] = { ...lastPolls[idx], voted: true }
-      sessionStorage.setItem('lastPolls', JSON.stringify(lastPolls))
-    }
+    const { getLastPolls, saveLastPoll: save } = await import('../utils/storage')
+    const polls = getLastPolls()
+    const idx = polls.findIndex(p => p.id === id)
+    if (idx !== -1 && !polls[idx].voted) save({ ...polls[idx], voted: true })
   }
 
   return result
@@ -96,13 +85,10 @@ async function setVote({ voteId, pollId }) {
     throw CError.fromError(error)
   }
 
-  const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
-  const idx = lastPolls.findIndex(p => p.id === pollId)
-  if (idx !== -1) {
-    lastPolls[idx] = { ...lastPolls[idx], voted: true }
-    sessionStorage.setItem('lastPolls', JSON.stringify(lastPolls))
-  }
-
+  const { getLastPolls, saveLastPoll: save } = await import('../utils/storage')
+  const polls = getLastPolls()
+  const idx = polls.findIndex(p => p.id === pollId)
+  if (idx !== -1) save({ ...polls[idx], voted: true })
 }
 
 async function getResults(id) {

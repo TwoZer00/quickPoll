@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Box, Dialog, DialogContent, DialogTitle, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, TextField } from '@mui/material'
-import { DonutLarge, BarChart as BarChartIcon, Share, ContentCopy, Download, Code } from '@mui/icons-material'
+import { useRef, useState } from 'react'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { DonutLarge, BarChart as BarChartIcon, Share, ContentCopy, Download, Code, QrCode, DarkMode, LightMode, Slideshow } from '@mui/icons-material'
+import { QRCodeCanvas } from 'qrcode.react'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { exportCSV } from '../../utils/export'
@@ -43,10 +44,23 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
   }
 
   const [embedOpen, setEmbedOpen] = useState(false)
-  const embedCode = `<iframe src="${window.location.origin}/embed/${poll.id}" width="100%" height="420" frameborder="0" style="border:none;border-radius:8px"></iframe>`
+  const [qrOpen, setQrOpen] = useState(false)
+  const qrRef = useRef(null)
+
+  const handleDownloadQR = () => {
+    const canvas = qrRef.current?.querySelector('canvas')
+    if (!canvas) return
+    const a = document.createElement('a')
+    a.href = canvas.toDataURL('image/png')
+    a.download = `quickpoll-${poll.id}.png`
+    a.click()
+  }
+  const embedCode = (theme) => `<iframe src="${window.location.origin}/embed/${poll.id}${theme !== 'auto' ? `?theme=${theme}` : ''}" width="100%" height="420" frameborder="0" style="border:none;border-radius:8px"></iframe>`
+
+  const [embedTheme, setEmbedTheme] = useState('auto')
 
   const handleCopyEmbed = () => {
-    navigator.clipboard.writeText(embedCode).then(() => setMessage({ message: t('share.copiedEmbed') }))
+    navigator.clipboard.writeText(embedCode(embedTheme)).then(() => setMessage({ message: t('share.copiedEmbed') }))
     setEmbedOpen(false)
   }
 
@@ -91,19 +105,45 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
           <ListItemText>{t('share.shareWhatsApp')}</ListItemText>
         </MenuItem>
         <Divider />
+        <MenuItem onClick={() => { window.open(`${window.location.origin}/present/${poll.id}`, '_blank', 'noopener,noreferrer'); setAnchorEl(null) }} sx={{ borderRadius: 2, mx: 0.5 }}>
+          <ListItemIcon><Slideshow fontSize='small' /></ListItemIcon>
+          <ListItemText>{t('share.presentMode')}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setQrOpen(true); setAnchorEl(null) }} sx={{ borderRadius: 2, mx: 0.5 }}>
+          <ListItemIcon><QrCode fontSize='small' /></ListItemIcon>
+          <ListItemText>{t('share.qrCode')}</ListItemText>
+        </MenuItem>
         <MenuItem onClick={() => { setEmbedOpen(true); setAnchorEl(null) }} sx={{ borderRadius: 2, mx: 0.5 }}>
           <ListItemIcon><Code fontSize='small' /></ListItemIcon>
           <ListItemText>{t('share.embedPoll')}</ListItemText>
         </MenuItem>
       </Menu>
+      <Dialog open={qrOpen} onClose={() => setQrOpen(false)} maxWidth='xs' fullWidth>
+        <DialogTitle>{t('share.qrCode')}</DialogTitle>
+        <DialogContent sx={{ display: 'flex', justifyContent: 'center', pb: 1 }}>
+          <Box ref={qrRef} sx={{ p: 2, bgcolor: '#fff', borderRadius: 2, display: 'inline-flex' }}>
+            <QRCodeCanvas value={getUrl()} size={200} />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleDownloadQR} variant='outlined' startIcon={<Download />}>{t('share.downloadQR')}</Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={embedOpen} onClose={() => setEmbedOpen(false)} fullWidth maxWidth='sm'>
         <DialogTitle>{t('share.embedPoll')}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <ToggleButtonGroup value={embedTheme} exclusive onChange={(_, v) => v && setEmbedTheme(v)} size='small'>
+              <ToggleButton value='auto' sx={{ px: 1.5, fontSize: '0.75rem' }}>Auto</ToggleButton>
+              <ToggleButton value='light'><LightMode fontSize='small' /></ToggleButton>
+              <ToggleButton value='dark'><DarkMode fontSize='small' /></ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', height: 320 }}>
-            <iframe src={`${window.location.origin}/embed/${poll.id}`} width='100%' height='100%' frameBorder='0' style={{ display: 'block' }} />
+            <iframe src={`${window.location.origin}/embed/${poll.id}${embedTheme !== 'auto' ? `?theme=${embedTheme}` : ''}`} width='100%' height='100%' frameBorder='0' style={{ display: 'block' }} />
           </Box>
           <Box sx={{ position: 'relative' }}>
-            <TextField fullWidth multiline rows={3} value={embedCode} slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.75rem', pr: 5 } } }} />
+            <TextField fullWidth multiline rows={3} value={embedCode(embedTheme)} slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.75rem', pr: 5 } } }} />
             <IconButton onClick={handleCopyEmbed} size='small' sx={{ position: 'absolute', top: 6, right: 6 }}>
               <ContentCopy fontSize='small' />
             </IconButton>

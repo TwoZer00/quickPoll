@@ -154,7 +154,7 @@ function DrawerLastPolls ({ onNavigate }) {
 
 export function PollListItem ({ poll, onClick, sx }) {
   const { t } = useTranslation()
-  const closed = isPollClosed(poll.createdAt)
+  const closed = isPollClosed(poll.createdAt, poll.durationMinutes)
   return (
     <ListItemButton onClick={onClick} sx={{ overflow: 'hidden', borderRadius: 2, minHeight: 52, '&:active': { bgcolor: 'action.selected' }, ...sx }}>
       <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: closed ? 'text.disabled' : 'success.main', mr: 1.5, flexShrink: 0 }} role='img' aria-label={closed ? 'Closed' : 'Open'} />

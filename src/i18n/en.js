@@ -62,9 +62,15 @@ export default {
     voteOn: 'Vote on: {{title}}',
     by: 'by {{name}}',
     vote: 'Vote',
+    changeVote: 'Change vote',
+    changeVoteHint: 'Select another option to change your vote',
     voteHint: 'Select an option and cast your vote!',
+    voted: 'You voted',
     closed: 'Poll closed',
-    created: 'Created {{date}}'
+    justClosed: 'This poll just closed',
+    created: 'Created {{date}}',
+    seeResults: 'See results',
+    backToVote: 'Back to vote'
   },
   share: {
     copyLink: 'Copy poll link',
@@ -76,7 +82,10 @@ export default {
     copied: 'link copied to clipboard',
     copiedEmbed: 'embed code copied to clipboard',
     voteText: 'Vote on this poll!',
-    embedPoll: 'Embed poll'
+    embedPoll: 'Embed poll',
+    presentMode: 'Present mode',
+    qrCode: 'QR Code',
+    downloadQR: 'Download PNG'
   },
   time: {
     minLeft: '{{n}} min left',
@@ -101,7 +110,9 @@ export default {
   },
   error: {
     tryAgain: 'Try going back or refreshing the page.',
-    goHome: 'Go home'
+    goHome: 'Go home',
+    pollNotFoundHint: 'This poll does not exist or the link is incorrect.',
+    createNew: 'Create a poll'
   },
   terms: {
     pageTitle: 'Terms of Service'

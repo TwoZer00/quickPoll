@@ -1,10 +1,11 @@
 import { Box, Button, CssBaseline, ThemeProvider, Typography, createTheme, responsiveFontSizes } from '@mui/material'
 import { useEffect, useMemo } from 'react'
-import { useRouteError, Link as RouterLink, isRouteErrorResponse } from 'react-router-dom'
+import { useRouteError, Link as RouterLink, isRouteErrorResponse, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { indigo } from '@mui/material/colors'
 import QuickPollLogo, { ErrorBars } from '../components/QuickPollLogo'
 import { track } from '../utils/analytics'
+import { Add } from '@mui/icons-material'
 
 function getErrorInfo (error, t) {
   if (isRouteErrorResponse(error)) {
@@ -22,14 +23,17 @@ function getErrorInfo (error, t) {
 export default function Error () {
   const { t } = useTranslation()
   const error = useRouteError()
+  const { lang } = useParams()
   const theme = useMemo(() => {
-    const mode = localStorage.getItem('colorMode') || 'light'
+    const saved = localStorage.getItem('colorMode')
+    const mode = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     return responsiveFontSizes(createTheme({
       palette: { mode, primary: { main: indigo[600] } },
       typography: { fontFamily: '"Inter", "Roboto", sans-serif' }
     }))
   }, [])
   const { status, message } = getErrorInfo(error, t)
+  const isNotFound = error?.code === 15
 
   useEffect(() => {
     document.title = 'Error'
@@ -58,7 +62,9 @@ export default function Error () {
             {status}
           </Typography>
         )}
-        {status ? <QuickPollLogo size='lg' /> : <ErrorBars size='lg' />}
+        {isNotFound
+          ? <ErrorBars size='lg' />
+          : status ? <QuickPollLogo size='lg' /> : <ErrorBars size='lg' />}
         <Typography
           sx={{ ':first-letter': { textTransform: 'uppercase' }, mt: 1 }}
           color={status ? 'primary' : 'error'} textAlign='center' variant='h5' fontWeight={700}
@@ -66,11 +72,18 @@ export default function Error () {
           {message}
         </Typography>
         <Typography variant='body2' color='text.secondary' textAlign='center'>
-          {t('error.tryAgain')}
+          {isNotFound ? t('error.pollNotFoundHint') : t('error.tryAgain')}
         </Typography>
-        <Button variant='outlined' color='inherit' component={RouterLink} to='/'>
-          {t('error.goHome')}
-        </Button>
+        <Box display='flex' gap={1}>
+          {isNotFound && (
+            <Button variant='contained' startIcon={<Add />} component={RouterLink} to={`/${lang || 'en'}/create`}>
+              {t('error.createNew')}
+            </Button>
+          )}
+          <Button variant='outlined' color='inherit' component={RouterLink} to={`/${lang || 'en'}`}>
+            {t('error.goHome')}
+          </Button>
+        </Box>
       </Box>
     </ThemeProvider>
   )

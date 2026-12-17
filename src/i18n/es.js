@@ -62,9 +62,15 @@ export default {
     voteOn: 'Vota en: {{title}}',
     by: 'por {{name}}',
     vote: 'Votar',
+    changeVote: 'Cambiar voto',
+    changeVoteHint: 'Selecciona otra opción para cambiar tu voto',
     voteHint: '¡Selecciona una opción y emite tu voto!',
+    voted: 'Votaste',
     closed: 'Encuesta cerrada',
-    created: 'Creada el {{date}}'
+    justClosed: 'Esta encuesta acaba de cerrar',
+    created: 'Creada el {{date}}',
+    seeResults: 'Ver resultados',
+    backToVote: 'Volver a votar'
   },
   share: {
     copyLink: 'Copiar enlace',
@@ -76,7 +82,10 @@ export default {
     copied: 'enlace copiado al portapapeles',
     copiedEmbed: 'código de inserción copiado al portapapeles',
     voteText: '¡Vota en esta encuesta!',
-    embedPoll: 'Insertar encuesta'
+    embedPoll: 'Insertar encuesta',
+    presentMode: 'Modo presentación',
+    qrCode: 'Código QR',
+    downloadQR: 'Descargar PNG'
   },
   time: {
     minLeft: '{{n}} min restantes',
@@ -101,7 +110,9 @@ export default {
   },
   error: {
     tryAgain: 'Intenta volver atrás o recargar la página.',
-    goHome: 'Ir al inicio'
+    goHome: 'Ir al inicio',
+    pollNotFoundHint: 'Esta encuesta no existe o el enlace es incorrecto.',
+    createNew: 'Crear encuesta'
   },
   terms: {
     pageTitle: 'Términos de Servicio'

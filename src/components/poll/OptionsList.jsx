@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Box, Chip, RadioGroup, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { BallotOutlined, DonutLarge, BarChart as BarChartIcon, HowToVote } from '@mui/icons-material'
+import { BallotOutlined, CheckCircle, DonutLarge, BarChart as BarChartIcon, HowToVote } from '@mui/icons-material'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../supabase/init'
@@ -132,8 +132,6 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
     floored.forEach(o => { if (remaining-- > 0) o.floor++ })
     return Object.fromEntries(floored.map(o => [o.id, o.floor]))
   }, [coloredOptions, voteCounts, total])
-  const cols = options.length <= 2 ? 2 : options.length === 3 ? 3 : options.length <= 6 ? 3 : 4
-
   const [pieMounted, setPieMounted] = useState(false)
   const [barsMounted, setBarsMounted] = useState(false)
 
@@ -169,7 +167,10 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
     <>
       {showResult && total > 0 && (
         <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1} flexWrap='wrap' sx={{ px: 2.5, pt: 1.5, pb: 1.5, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
-          <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />
+          <Stack direction='row' alignItems='center' gap={1}>
+            <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />
+            {isVoted && !poll.closed && <Chip icon={<CheckCircle fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{t('poll.voted')}</Typography>} size='small' color='success' variant='outlined' />}
+          </Stack>
           <ToggleButtonGroup
             size='small' value={viewMode} exclusive onChange={handleViewChange}
             sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '20px !important', px: 2, minWidth: 48, minHeight: 48, border: '1px solid', borderColor: 'divider' } }}

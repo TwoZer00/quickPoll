@@ -3,7 +3,8 @@ import { Box, Button, Paper, Switch, FormControlLabel, Typography } from '@mui/m
 import { useTranslation } from 'react-i18next'
 import TimeRemain from './poll/TimeRemain'
 import OptionsList, { useVoteCounts } from './poll/OptionsList'
-import { POLL_DURATION_SECONDS } from '../const/Const'
+const MOCK_DURATION_MINUTES = 30
+const MOCK_DURATION_SECONDS = MOCK_DURATION_MINUTES * 60
 
 const STORAGE_KEY = 'quickpoll_mock'
 const POLL_ID = 'mock'
@@ -15,7 +16,7 @@ function loadStorage () {
 function initCreatedAt () {
   const stored = loadStorage()
   const now = Date.now() / 1000
-  if (stored.createdAt && (now - stored.createdAt) < POLL_DURATION_SECONDS) return stored.createdAt
+  if (stored.createdAt && (now - stored.createdAt) < MOCK_DURATION_SECONDS) return stored.createdAt
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, createdAt: now }))
   return now
 }
@@ -48,7 +49,7 @@ function useMockVoteCounts (options, resetKey) {
 
   useEffect(() => {
     const t = setInterval(() => {
-      const remaining = POLL_DURATION_SECONDS - (Date.now() / 1000 - loadStorage().createdAt)
+      const remaining = MOCK_DURATION_SECONDS - (Date.now() / 1000 - loadStorage().createdAt)
       if (remaining <= 0) return
       const total = options.reduce((s, o) => s + WEIGHTS[o.id], 0)
       let r = Math.random() * total
@@ -111,7 +112,7 @@ export default function PollMock () {
     <Paper elevation={0} variant='outlined' sx={{ width: '100%', maxWidth: 480, maxHeight: { xs: 'none', md: 560 }, overflow: 'hidden', userSelect: 'none', display: 'flex', flexDirection: 'column' }}>
       <Box p={2.5} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, minHeight: 0 }}>
         <Typography variant='h6' fontWeight={600}>{poll.title}</Typography>
-        <TimeRemain duration={duration} setDuration={setDuration} date={createdAt * 1000} />
+        <TimeRemain duration={duration} setDuration={setDuration} date={createdAt * 1000} durationMinutes={MOCK_DURATION_MINUTES} />
         <OptionsList
           poll={poll}
           options={options}

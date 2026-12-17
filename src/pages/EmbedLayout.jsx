@@ -1,9 +1,11 @@
 import { createTheme, CssBaseline, responsiveFontSizes, ThemeProvider } from '@mui/material'
 import { Suspense, useMemo } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useSearchParams } from 'react-router-dom'
 import { indigo } from '@mui/material/colors'
 import { ColorModeProvider } from '../hook/useColorMode'
 import useColorMode from '../hook/useColorMode'
+
+const VALID_THEMES = ['light', 'dark']
 
 function buildTheme (mode) {
   const dark = mode === 'dark'
@@ -25,7 +27,10 @@ function buildTheme (mode) {
 }
 
 function EmbedLayoutInner () {
-  const { mode } = useColorMode()
+  const { mode: systemMode } = useColorMode()
+  const [searchParams] = useSearchParams()
+  const paramTheme = searchParams.get('theme')
+  const mode = VALID_THEMES.includes(paramTheme) ? paramTheme : systemMode
   const theme = useMemo(() => buildTheme(mode), [mode])
   return (
     <ThemeProvider theme={theme}>

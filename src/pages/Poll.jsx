@@ -1,5 +1,6 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { Box, Button, CircularProgress, LinearProgress, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import { HowToVote } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getResults, setVote, requestStateEnum } from '../supabase/utils'
@@ -32,7 +33,7 @@ export default function Poll () {
   useEffect(() => {
     const getData = async () => {
       if (options.find(option => option.voted)?.id === option) {
-        const results = await getResults(id, options)
+        const results = await getResults(id)
         setResults(() => {
           return results
         })
@@ -63,6 +64,7 @@ export default function Poll () {
   useEffect(() => {
     if (duration <= 0) {
       setData((value) => { return { ...value, closed: true } })
+      setMessage({ message: t('poll.justClosed'), severity: 'info' })
     }
   }, [duration])
   useEffect(() => {
@@ -73,10 +75,12 @@ export default function Poll () {
   }, [data])
 
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
+  const totalVotes = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
   const [searchParams] = useSearchParams()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
   const VALID_VIEWS = ['vote', 'bars', 'pie']
   const [viewMode, setViewMode] = useState(VALID_VIEWS.includes(paramView) ? paramView : data.closed ? 'bars' : 'vote')
+  const [peekResults, setPeekResults] = useState(VALID_VIEWS.includes(paramView) && paramView !== 'vote')
 
   return (
     <>
@@ -104,7 +108,10 @@ export default function Poll () {
                 {data?.user && <Typography variant='body2' color='text.secondary'>{t('poll.by', { name: data.user.name })}</Typography>}
                 {!data?.closed
                   ? (
-                    <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+                    <Stack direction='row' alignItems='center' gap={1}>
+                      <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+                      {totalVotes > 0 && !isVoted && !peekResults && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
+                    </Stack>
                     )
                   : (
                     <Typography variant='caption' color='text.secondary'>
@@ -112,18 +119,35 @@ export default function Poll () {
                     </Typography>
                     )}
               </Box>
-              <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} onViewChange={setViewMode} />
-              <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', display: (data?.closed || (viewMode !== 'bars' && viewMode !== 'pie')) ? 'block' : 'none' }}>
-                {!data?.closed && viewMode !== 'bars' && viewMode !== 'pie' && (
-                  <Button
-                    type='submit' variant='contained' color='primary' size='large'
-                    sx={{ float: 'right', px: 4, ...(!isVoted && { animation: 'pulse 2s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { boxShadow: '0 0 0 0 rgba(57,73,171,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(57,73,171,0)' } } }) }}
-                    disabled={!data || (options.find(option => option.voted)?.id === option || state === requestStateEnum.pending)}
-                  >
-                    {t('poll.vote')}
+              <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} onViewChange={(v) => { setViewMode(v); setPeekResults(v !== 'vote') }} forceShowResult={peekResults} isVoted={isVoted} />
+              <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                {!data?.closed && viewMode === 'vote' && (
+                  <>
+                    {!isVoted && Object.values(voteCounts).some(v => v > 0) && (
+                      <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(true); setViewMode('bars') }}>
+                        {t('poll.seeResults')}
+                      </Button>
+                    )}
+                    <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+                      {isVoted && options.find(o => o.voted)?.id === option && (
+                        <Typography variant='caption' color='text.secondary'>{t('poll.changeVoteHint')}</Typography>
+                      )}
+                      <Button
+                        type='submit' variant='contained' color='primary' size='large'
+                        sx={{ px: 4, ...(!isVoted && { animation: 'pulse 2s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { boxShadow: '0 0 0 0 rgba(57,73,171,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(57,73,171,0)' } } }) }}
+                        disabled={!data || (options.find(option => option.voted)?.id === option || state === requestStateEnum.pending)}
+                      >
+                        {isVoted && options.find(o => o.voted)?.id !== option ? t('poll.changeVote') : t('poll.vote')}
+                      </Button>
+                    </Box>
+                  </>
+                )}
+                {!data?.closed && viewMode !== 'vote' && !isVoted && (
+                  <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(false); setViewMode('vote') }}>
+                    {t('poll.backToVote')}
                   </Button>
                 )}
-                {data?.closed && <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
+                {data?.closed && <Typography variant='body2' color='text.secondary' align='center' sx={{ width: '100%' }}>{t('poll.closed')}</Typography>}
               </Box>
               <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
             </Box>

@@ -1,0 +1,77 @@
+import { useLoaderData } from 'react-router-dom'
+import { Box, Chip, IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BarChart as BarChartIcon, DonutLarge, HowToVote, Fullscreen, FullscreenExit } from '@mui/icons-material'
+import { useVoteCounts } from '../components/poll/OptionsList'
+import BarChartView from '../components/charts/BarChartView'
+import PieChartView from '../components/charts/PieChartView'
+import TimeRemain from '../components/poll/TimeRemain'
+import { assignColors } from '../utils/color'
+import { useEffect } from 'react'
+import { useParams } from 'react-router-dom'
+
+export default function PresentPoll () {
+  const data = useLoaderData()
+  const { t } = useTranslation()
+  const { id } = useParams()
+  const { voteCounts } = useVoteCounts(id, data.options)
+  const [viewMode, setViewMode] = useState('bars')
+  const [duration, setDuration] = useState()
+  const [closed, setClosed] = useState(data.closed)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const coloredOptions = useMemo(() => assignColors(data.options), [data.options])
+  const total = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
+
+  useEffect(() => { if (duration <= 0) setClosed(true) }, [duration])
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen()
+      setIsFullscreen(true)
+    } else {
+      document.exitFullscreen()
+      setIsFullscreen(false)
+    }
+  }
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', handler)
+    return () => document.removeEventListener('fullscreenchange', handler)
+  }, [])
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
+      <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
+        <Stack gap={1.5} flex={1}>
+          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>
+            {data.title}
+          </Typography>
+          <Stack direction='row' alignItems='center' gap={1}>
+            {!closed
+              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
+            {total > 0 && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />}
+          </Stack>
+        </Stack>
+        <Stack direction='row' gap={1} alignItems='center' flexShrink={0}>
+          <ToggleButtonGroup value={viewMode} exclusive onChange={(_, v) => v && setViewMode(v)} size='small'
+            sx={{ '& .MuiToggleButton-root': { borderRadius: '20px !important', px: 2, minWidth: 48, minHeight: 48, border: '1px solid', borderColor: 'divider' } }}
+          >
+            <ToggleButton value='bars'><BarChartIcon /></ToggleButton>
+            <ToggleButton value='pie'><DonutLarge /></ToggleButton>
+          </ToggleButtonGroup>
+          <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>
+            {isFullscreen ? <FullscreenExit /> : <Fullscreen />}
+          </IconButton>
+        </Stack>
+      </Stack>
+
+      <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+        {viewMode === 'bars' && <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} /></Box>}
+        {viewMode === 'pie' && <PieChartView options={coloredOptions} voteCounts={voteCounts} size={320} />}
+      </Box>
+    </Box>
+  )
+}

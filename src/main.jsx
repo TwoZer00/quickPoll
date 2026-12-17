@@ -8,9 +8,12 @@ const Poll = React.lazy(() => import('./pages/Poll'))
 const Terms = React.lazy(() => import('./pages/Terms'))
 const Privacy = React.lazy(() => import('./pages/Privacy'))
 const EmbedPoll = React.lazy(() => import('./pages/EmbedPoll'))
+const PresentPoll = React.lazy(() => import('./pages/PresentPoll'))
 import InitAuth from './pages/InitAuth'
 import EmbedLayout from './pages/EmbedLayout'
+import PresentLayout from './pages/PresentLayout'
 import { getOptions, getPoll } from './supabase/utils'
+import { saveLastPoll } from './utils/storage'
 import Error from './pages/Error'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useParams } from 'react-router-dom'
@@ -54,6 +57,7 @@ const pollLoader = async ({ params }) => {
     const [pollData, optionsData] = await Promise.all([getPoll(params.id), getOptions(params.id)])
     const poll = { ...pollData, options: optionsData }
     poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes)
+    saveLastPoll({ id: poll.id, title: poll.title, createdAt: poll.createdAt, durationMinutes: poll.durationMinutes })
     return poll
   } catch (error) {
     throw error instanceof CError ? error : CError.fromCode(17, error.message)
@@ -67,7 +71,23 @@ const router = createBrowserRouter([
     errorElement: <Error />
   },
   {
-    path: '/embed/:id',
+    path: '/present/:id',
+    element: <PresentLayout />,
+    errorElement: <Error />,
+    children: [
+      {
+        path: '',
+        element: <PresentPoll />,
+        hydrateFallbackElement: (
+          <Box sx={{ display: 'flex', flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: '100dvh' }}>
+            <QuickPollLogo size='lg' loading />
+          </Box>
+        ),
+        loader: pollLoader
+      }
+    ]
+  },
+  {
     element: <EmbedLayout />,
     errorElement: <Error />,
     children: [

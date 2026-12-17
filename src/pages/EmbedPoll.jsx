@@ -26,7 +26,7 @@ export default function EmbedPoll () {
 
   useEffect(() => {
     if (data.closed && options.find(o => o.voted)?.id === option) {
-      getResults(id, options).then(setResults)
+      getResults(id).then(setResults)
     }
   }, [data, id, option, options])
 

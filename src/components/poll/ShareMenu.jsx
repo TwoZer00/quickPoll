@@ -43,7 +43,7 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
   }
 
   const [embedOpen, setEmbedOpen] = useState(false)
-  const embedCode = `<iframe src="${getUrl()}?embed=true" width="100%" height="420" frameborder="0" allowtransparency="true"></iframe>`
+  const embedCode = `<iframe src="${window.location.origin}/embed/${poll.id}" width="100%" height="420" frameborder="0" style="border:none;border-radius:8px"></iframe>`
 
   const handleCopyEmbed = () => {
     navigator.clipboard.writeText(embedCode).then(() => setMessage({ message: t('share.copiedEmbed') }))
@@ -98,9 +98,12 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
       </Menu>
       <Dialog open={embedOpen} onClose={() => setEmbedOpen(false)} fullWidth maxWidth='sm'>
         <DialogTitle>{t('share.embedPoll')}</DialogTitle>
-        <DialogContent>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', height: 320 }}>
+            <iframe src={`${window.location.origin}/embed/${poll.id}`} width='100%' height='100%' frameBorder='0' style={{ display: 'block' }} />
+          </Box>
           <Box sx={{ position: 'relative' }}>
-            <TextField fullWidth multiline rows={3} value={embedCode} slotProps={{ input: { readOnly: true } }} />
+            <TextField fullWidth multiline rows={3} value={embedCode} slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.75rem', pr: 5 } } }} />
             <IconButton onClick={handleCopyEmbed} size='small' sx={{ position: 'absolute', top: 6, right: 6 }}>
               <ContentCopy fontSize='small' />
             </IconButton>

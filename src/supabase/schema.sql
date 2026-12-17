@@ -6,6 +6,7 @@ create table polls (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(title) between 3 and 200),
   created_at timestamptz not null default now(),
+  duration_minutes int not null default 30 check (duration_minutes in (15, 30, 60, 360, 1440)),
   author_id uuid references auth.users on delete set null
 );
 
@@ -47,7 +48,7 @@ create policy "votes: auth insert" on votes for insert with check (
   exists (
     select 1 from polls
     where id = poll_id
-    and extract(epoch from (now() - created_at)) < 1800
+    and extract(epoch from (now() - created_at)) < duration_minutes * 60
   )
 );
 create policy "votes: auth update own" on votes for update using (
@@ -55,7 +56,7 @@ create policy "votes: auth update own" on votes for update using (
   exists (
     select 1 from polls
     where id = poll_id
-    and extract(epoch from (now() - created_at)) < 1800
+    and extract(epoch from (now() - created_at)) < duration_minutes * 60
   )
 );
 create policy "votes: auth delete own" on votes for delete using (auth.uid() = user_id);

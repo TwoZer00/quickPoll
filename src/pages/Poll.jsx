@@ -104,7 +104,7 @@ export default function Poll () {
                 {data?.user && <Typography variant='body2' color='text.secondary'>{t('poll.by', { name: data.user.name })}</Typography>}
                 {!data?.closed
                   ? (
-                    <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} />
+                    <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
                     )
                   : (
                     <Typography variant='caption' color='text.secondary'>

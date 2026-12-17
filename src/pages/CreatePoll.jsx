@@ -1,6 +1,7 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Add, Launch, Remove, AddPhotoAlternate, Close } from '@mui/icons-material'
-import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, TextField, Typography } from '@mui/material'
+import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { AccessTime } from '@mui/icons-material'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPoll, requestStateEnum } from '../supabase/utils'
@@ -8,14 +9,16 @@ import { uploadImage } from '../utils/cloudinary'
 import { getDominantColor } from '../utils/color'
 import useTitle from '../hook/useTitle'
 import PageWrapper from '../components/PageWrapper'
-import { POLL_DURATION_MINUTES } from '../const/Const'
+import { POLL_DURATION_OPTIONS } from '../const/Const'
 import { track } from '../utils/analytics'
+import dayjs from 'dayjs'
 
 export default function CreatePoll () {
   const { t } = useTranslation()
   const [options, setOptions] = useState([{ index: 0 }, { index: 1 }])
   const idPoll = useRef()
   const [titleError, setTitleError] = useState('')
+  const [duration, setDuration] = useState(30)
   const { setMessage } = useOutletContext()
   const { lang } = useParams()
   const [requestState, setRequestState] = useState(requestStateEnum.none)
@@ -136,11 +139,11 @@ export default function CreatePoll () {
         ...(filledOptions[i]?.dominantColor && imageUploads[i] && { color: filledOptions[i].dominantColor })
       }))
 
-      createPoll({ title, options: optionsWithImages }).then((id) => {
+      createPoll({ title, options: optionsWithImages, durationMinutes: duration }).then((id) => {
         setRequestState(requestStateEnum.success)
         idPoll.current = id
         setShowSuccess(true)
-        track('poll_created', { options: optionsWithImages.length })
+        track('poll_created', { options: optionsWithImages.length, duration })
       }).catch(() => {
         setRequestState(requestStateEnum.error)
         setMessage({ message: t('create.errors.createFailed'), severity: 'error' })
@@ -171,8 +174,8 @@ export default function CreatePoll () {
 
           <Divider />
 
-          <Box ref={optionsRef} display='flex' flexDirection='column' gap={2} sx={{
-            flex: 1, minHeight: 0, pt: 1, overflowY: 'auto', pr: 0.5,
+          <Box ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
+            flex: 1, minHeight: 0, py: 1, overflowY: 'auto', pr: 0.5,
             scrollbarWidth: 'thin',
             scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
             '&::-webkit-scrollbar': { width: 4 },
@@ -180,7 +183,7 @@ export default function CreatePoll () {
             '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
           }}>
             {options.map(item => (
-              <Box key={item.index} display='flex' flexDirection='column' gap={0.75}>
+              <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
                 {item.imagePreview && (
                   <Box position='relative' sx={{ width: '100%', height: 140, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
                     <Box component='img' src={item.imagePreview} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -201,21 +204,21 @@ export default function CreatePoll () {
                   name={`option ${item.index}`} value={item.value || ''}
                   inputProps={{ maxLength: 200 }}
                   InputProps={{
-                    startAdornment: !item.imagePreview ? (
-                      <InputAdornment position='start'>
-                        <IconButton component='label' edge='start' size='small' sx={{ color: 'text.disabled' }}>
-                          <AddPhotoAlternate fontSize='small' />
-                          <input type='file' hidden accept='image/*' onChange={(e) => handleImageChange(e, item.index)} />
-                        </IconButton>
+                    endAdornment: (
+                      <InputAdornment position='end' sx={{ gap: 0.5 }} tabIndex={-1}>
+                        {!item.imagePreview && (
+                          <IconButton component='label' edge='end' size='small' sx={{ color: 'text.disabled' }} tabIndex={-1}>
+                            <AddPhotoAlternate fontSize='small' />
+                            <input type='file' hidden accept='image/*' onChange={(e) => handleImageChange(e, item.index)} />
+                          </IconButton>
+                        )}
+                        {options.length > 2 && (
+                          <IconButton edge='end' aria-label={t('create.optionLabel', { n: item.index + 1 })} onClick={() => handleRemove(item.index)} sx={{ minWidth: 48, minHeight: 48 }}>
+                            <Remove fontSize='small' />
+                          </IconButton>
+                        )}
                       </InputAdornment>
-                    ) : undefined,
-                    endAdornment: options.length > 2 ? (
-                      <InputAdornment position='end'>
-                        <IconButton edge='end' aria-label={t('create.optionLabel', { n: item.index + 1 })} onClick={() => handleRemove(item.index)} sx={{ minWidth: 48, minHeight: 48 }}>
-                          <Remove fontSize='small' />
-                        </IconButton>
-                      </InputAdornment>
-                    ) : undefined
+                    )
                   }}
                 />
               </Box>
@@ -232,12 +235,24 @@ export default function CreatePoll () {
 
           <Divider />
 
-          <Box display='flex' justifyContent='space-between' alignItems='center' flexWrap='wrap' gap={1}>
-            <Typography
-              variant='caption' color='text.secondary'
-              dangerouslySetInnerHTML={{ __html: t('create.durationNote', { min: POLL_DURATION_MINUTES }) }}
-            />
-            <Button type='submit' variant='contained' color='primary' size='large' sx={{ px: 4 }} disabled={requestState === requestStateEnum.pending}>
+          <Box display='flex' flexDirection='column' gap={1.5}>
+            <Box display='flex' flexDirection='column' gap={0.75}>
+              <Typography variant='caption' color='text.secondary'>{t('create.durationLabel')}</Typography>
+              <ToggleButtonGroup
+                value={duration} exclusive onChange={(_, v) => v && setDuration(v)} size='small'
+                sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, transition: 'all 0.2s ease' } }}
+              >
+                {POLL_DURATION_OPTIONS.map(min => {
+                  const opt = t(`create.durationOptions.${min}`, { returnObjects: true })
+                  return (
+                    <ToggleButton key={min} value={min}>
+                      {opt.label} · {opt.time}
+                    </ToggleButton>
+                  )
+                })}
+              </ToggleButtonGroup>
+            </Box>
+            <Button type='submit' variant='contained' color='primary' size='large' fullWidth disabled={requestState === requestStateEnum.pending}>
               {t('create.createBtn')}
             </Button>
           </Box>
@@ -248,6 +263,16 @@ export default function CreatePoll () {
         <DialogTitle fontWeight={700}>{t('create.confirmTitle')}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography variant='body2' color='text.secondary'>{t('create.confirmBody')}</Typography>
+          <Chip
+            icon={<AccessTime fontSize='small' />}
+            label={(() => {
+              const closeTime = dayjs().add(duration, 'minute')
+              const isToday = closeTime.isSame(dayjs(), 'day')
+              const formatted = isToday ? closeTime.format('HH:mm') : closeTime.format('MMM D, HH:mm')
+              return t('create.confirmDuration', { label: t(`create.durationOptions.${duration}.label`), time: t(`create.durationOptions.${duration}.time`), closeTime: formatted })
+            })()}
+            size='small' variant='outlined' sx={{ alignSelf: 'flex-start' }}
+          />
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle2' fontWeight={700}>{pendingData?.title}</Typography>
             <Divider />

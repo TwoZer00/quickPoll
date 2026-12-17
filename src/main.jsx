@@ -74,7 +74,11 @@ const router = createBrowserRouter([
       {
         path: '',
         element: <EmbedPoll />,
-        hydrateFallbackElement: <PollLoader />,
+        hydrateFallbackElement: (
+          <Box sx={{ display: 'flex', flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: '100dvh' }}>
+            <QuickPollLogo size='lg' loading />
+          </Box>
+        ),
         loader: pollLoader
       }
     ]

@@ -7,7 +7,7 @@ async function ensureAuth() {
   return (await supabase.auth.getUser()).data.user
 }
 
-async function createPoll({ title, options }) {
+async function createPoll({ title, options, durationMinutes = 30 }) {
   title = title.trim()
   options = options
     .filter(o => o.title.trim().length > 0)
@@ -19,7 +19,7 @@ async function createPoll({ title, options }) {
 
   const { data: poll, error: pollError } = await supabase
     .from('polls')
-    .insert({ title, author_id: user.id })
+    .insert({ title, author_id: user.id, duration_minutes: durationMinutes })
     .select('id')
     .single()
   if (pollError) throw CError.fromError(pollError)
@@ -30,7 +30,7 @@ async function createPoll({ title, options }) {
   if (optError) throw CError.fromError(optError)
 
   const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
-  lastPolls.push({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, author: user.id })
+  lastPolls.push({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, author: user.id, durationMinutes })
   sessionStorage.setItem('lastPolls', JSON.stringify(lastPolls))
   return poll.id
 }
@@ -38,11 +38,11 @@ async function createPoll({ title, options }) {
 async function getPoll(id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, created_at, author_id')
+    .select('id, title, created_at, author_id, duration_minutes')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 } }
+  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes }
 
   const lastPolls = JSON.parse(sessionStorage.getItem('lastPolls') || '[]')
   const idx = lastPolls.findIndex(p => p.id === id)

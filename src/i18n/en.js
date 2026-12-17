@@ -25,9 +25,18 @@ export default {
     addOption: 'Add Option',
     addImage: 'Add image',
     durationNote: 'Voting open for <b>{{min}} min</b> after creation.',
+    durationLabel: 'Voting duration',
+    durationOption: '{{min}} min',
+    durationOptions: {
+      15: { label: 'Quick', time: '15m' },
+      30: { label: 'Normal', time: '30m' },
+      60: { label: 'Long', time: '1h' },
+      1440: { label: 'Day', time: '24h' }
+    },
     createBtn: 'Create Poll',
     confirmTitle: 'Publish poll?',
     confirmBody: 'Once published it cannot be edited.',
+    confirmDuration: 'Open for {{label}} · {{time}} — closes at {{closeTime}}',
     termsPrefix: 'I have read and accept the',
     termsLink: 'Terms of Service',
     termsAnd: 'and',
@@ -72,6 +81,8 @@ export default {
   time: {
     minLeft: '{{n}} min left',
     secLeft: '{{n}}s left',
+    hourLeft: '{{h}}h {{m}}m left',
+    dayLeft: '{{d}}d {{h}}h left',
     justNow: 'Just now',
     minsAgo: '{{n}}m ago',
     hoursAgo: '{{n}}h ago',

@@ -4,38 +4,39 @@ import { TimerOutlined } from '@mui/icons-material'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
-import { POLL_DURATION_SECONDS } from '../../const/Const'
 
-export default function TimeRemain ({ date, setDuration }) {
+export default function TimeRemain ({ date, setDuration, durationMinutes = 30 }) {
   const { t } = useTranslation()
-  const [time, setTime] = useState()
   const [diff, setDiff] = useState()
+  const durationSeconds = durationMinutes * 60
 
   useEffect(() => {
-    const diff = (POLL_DURATION_SECONDS - dayjs().diff(dayjs(date), 's'))
-    if (diff >= 0) setDiff(diff)
+    const calc = () => durationSeconds - dayjs().diff(dayjs(date), 's')
+    const d = calc()
+    if (d >= 0) setDiff(d)
     const interval = setInterval(() => {
-      const diff = (POLL_DURATION_SECONDS - dayjs().diff(dayjs(date), 's'))
-      if (diff >= 0) setDiff(diff)
-      if (diff <= 0) { return clearInterval(interval) }
+      const d = calc()
+      if (d >= 0) setDiff(d)
+      if (d <= 0) clearInterval(interval)
     }, 1000)
     return () => clearInterval(interval)
-  }, [date])
-  useEffect(() => {
-    if (diff >= 0) {
-      setDuration(diff)
-    }
-  }, [diff, setDuration])
+  }, [date, durationSeconds])
 
   useEffect(() => {
-    if (diff > 60) setTime(t('time.minLeft', { n: (diff / 60).toFixed(0) }))
-    if (diff <= 60) setTime(t('time.secLeft', { n: diff }))
-  }, [diff])
+    if (diff >= 0) setDuration(diff)
+  }, [diff, setDuration])
+
+  const formatTime = (d) => {
+    if (d > 86400) return t('time.dayLeft', { d: Math.floor(d / 86400), h: Math.floor((d % 86400) / 3600) })
+    if (d > 3600) return t('time.hourLeft', { h: Math.floor(d / 3600), m: Math.floor((d % 3600) / 60) })
+    if (d > 60) return t('time.minLeft', { n: Math.floor(d / 60) })
+    return t('time.secLeft', { n: d })
+  }
 
   if (date && diff != null && diff >= 0) {
     return (
       <Chip
-        icon={<TimerOutlined />} label={time} size='small' variant='outlined'
+        icon={<TimerOutlined />} label={formatTime(diff)} size='small' variant='outlined'
         role='timer' aria-live='polite'
         sx={{ alignSelf: 'flex-start' }}
       />
@@ -49,5 +50,6 @@ export default function TimeRemain ({ date, setDuration }) {
 
 TimeRemain.propTypes = {
   date: PropTypes.number,
-  setDuration: PropTypes.func.isRequired
+  setDuration: PropTypes.func.isRequired,
+  durationMinutes: PropTypes.number
 }

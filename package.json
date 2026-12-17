@@ -7,10 +7,10 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "vite --host",
-    "build": "vite build",
+    "dev": "node scripts/infisical-run.mjs vite --host",
+    "build": "node scripts/infisical-run.mjs vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview",
+    "preview": "node scripts/infisical-run.mjs vite preview",
     "screenshot": "node scripts/screenshot.mjs"
   },
   "dependencies": {
@@ -40,6 +40,7 @@
     "@types/react-dom": "^18.2.22",
     "@vitejs/plugin-react": "^6.0.1",
     "dotenv": "^18.0.1",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^8.57.0",
     "eslint-plugin-react": "^7.34.1",
     "eslint-plugin-react-hooks": "^4.6.0",

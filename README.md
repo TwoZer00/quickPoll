@@ -1,13 +1,13 @@
 # ⚡ QuickPoll
 
-Create and share real-time polls that auto-close after 30 minutes. No sign-up required — anonymous by default.
+Create and share real-time polls that auto-close after a configurable duration. No sign-up required — anonymous by default.
 
 ![QuickPoll Screenshot](public/screenshots/screenshot.png)
 
 ## Features
 
 - 🗳️ Create polls with multiple options and optional images
-- ⏱️ Polls auto-close after 30 minutes and results go public
+- ⏱️ Polls auto-close after a configurable duration (15m, 30m, 1h, 24h) and results go public
 - 📊 Live results with bar and pie chart views
 - 🔗 Share polls via link, X or WhatsApp
 - 🔒 Anonymous authentication — no personal data required
@@ -43,7 +43,19 @@ npm install
 npm run dev
 ```
 
-Create a `.env` file with your config:
+This project uses [Infisical](https://infisical.com/) for secret management. Create a `.env` file with your Infisical credentials:
+
+```env
+INFISICAL_CLIENT_ID=<your-machine-identity-client-id>
+INFISICAL_CLIENT_SECRET=<your-machine-identity-client-secret>
+INFISICAL_CLOUDFLARE_ACCESS_CLIENT_ID=<your-cf-access-client-id>
+INFISICAL_CLOUDFLARE_ACCESS_CLIENT_SECRET=<your-cf-access-client-secret>
+INFISICAL_PROJECT_ID=<your-infisical-project-id>
+INFISICAL_DOMAIN=<your-infisical-domain>/api
+INFISICAL_ENV=dev
+```
+
+The following secrets must be set in Infisical under the `dev` / `prod` environments:
 
 ```env
 VITE_SUPABASE_URL=<your-supabase-url>
@@ -56,9 +68,9 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | Production build |
-| `npm run preview` | Preview production build |
+| `npm run dev` | Start dev server (via Infisical) |
+| `npm run build` | Production build (via Infisical) |
+| `npm run preview` | Preview production build (via Infisical) |
 | `npm run lint` | Run ESLint |
 
 ## Project Structure
@@ -87,6 +99,8 @@ src/
 - [x] PWA support (installable, opens to create)
 - [x] Internationalization (English & Spanish)
 - [x] Privacy Policy & Terms of Service pages
+- [x] Configurable poll duration (15m, 30m, 1h, 24h)
+- [x] Infisical secret management
 - [ ] User accounts & poll history
 - [ ] Organizations — private polls for teams (OAuth via Google/Microsoft, optional SAML SSO per domain)
 

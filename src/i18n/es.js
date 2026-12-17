@@ -25,9 +25,18 @@ export default {
     addOption: 'Agregar opción',
     addImage: 'Agregar imagen',
     durationNote: 'Votación abierta por <b>{{min}} min</b> después de la creación.',
+    durationLabel: 'Duración de la votación',
+    durationOption: '{{min}} min',
+    durationOptions: {
+      15: { label: 'Rápida', time: '15m' },
+      30: { label: 'Normal', time: '30m' },
+      60: { label: 'Larga', time: '1h' },
+      1440: { label: 'Día', time: '24h' }
+    },
     createBtn: 'Crear encuesta',
     confirmTitle: '¿Publicar encuesta?',
     confirmBody: 'Una vez publicada no se puede editar.',
+    confirmDuration: 'Abierta por {{label}} · {{time}} — cierra a las {{closeTime}}',
     termsPrefix: 'He leído y acepto los',
     termsLink: 'Términos de Servicio',
     termsAnd: 'y la',
@@ -72,6 +81,8 @@ export default {
   time: {
     minLeft: '{{n}} min restantes',
     secLeft: '{{n}}s restantes',
+    hourLeft: '{{h}}h {{m}}m restantes',
+    dayLeft: '{{d}}d {{h}}h restantes',
     justNow: 'Ahora mismo',
     minsAgo: 'hace {{n}}m',
     hoursAgo: 'hace {{n}}h',

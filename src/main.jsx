@@ -53,7 +53,7 @@ const pollLoader = async ({ params }) => {
   try {
     const [pollData, optionsData] = await Promise.all([getPoll(params.id), getOptions(params.id)])
     const poll = { ...pollData, options: optionsData }
-    poll.closed = isPollClosed(poll.createdAt.seconds * 1000)
+    poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes)
     return poll
   } catch (error) {
     throw error instanceof CError ? error : CError.fromCode(17, error.message)

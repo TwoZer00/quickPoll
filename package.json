@@ -11,7 +11,8 @@
     "build": "node scripts/infisical-run.mjs vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 20",
     "preview": "node scripts/infisical-run.mjs vite preview",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@emotion/react": "^11.11.4",
@@ -33,6 +34,9 @@
     "recharts": "^3.8.1",
     "standard": "^17.1.0"
   },
+  "lint-staged": {
+    "*.{js,jsx}": "eslint --max-warnings 0"
+  },
   "overrides": {
     "brace-expansion": "^1.1.17"
   },
@@ -46,6 +50,8 @@
     "eslint-plugin-react": "^7.34.1",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "playwright": "^1.63.0",
     "sharp": "^0.35.4",
     "vite": "^8.0.10"

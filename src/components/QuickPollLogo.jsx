@@ -60,7 +60,6 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
     const t1 = setTimeout(() => setPhase('loader'), 1500)
     const t2 = setTimeout(() => {
       setPhase('hiding')
-      onAnimationEnd?.()
     }, 2100)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [loading, spinner])
@@ -97,7 +96,8 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
   const { clipW } = useSpring({
     clipW: isHiding ? 0 : isLoader ? barsCenterLeft - fontSize * 0.5 : textPx,
     config: { tension: 100, friction: 22 },
-    immediate: !isLoader && !isHiding
+    immediate: !isLoader && !isHiding,
+    onRest: () => { if (isHiding) onAnimationEnd?.() }
   })
 
   const textStyle = { fontFamily, fontSize, fontWeight: 700, lineHeight: 1, letterSpacing: -0.3, whiteSpace: 'nowrap', color: textColor }

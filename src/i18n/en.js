@@ -64,7 +64,6 @@ export default {
   },
   poll: {
     voteOn: 'Vote on: {{title}}',
-    by: 'by {{name}}',
     vote: 'Vote',
     changeVote: 'Change vote',
     changeVoteHint: 'Select another option to change your vote',

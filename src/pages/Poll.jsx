@@ -48,7 +48,7 @@ export default function Poll () {
     const selectedOption = formData.get('radio-buttons-group')
     const lastVote = options.find(option => option.voted)
     applyOptimistic(lastVote?.id, selectedOption)
-    setVote({ lastVote, voteId: selectedOption, pollId: id })
+    setVote({ voteId: selectedOption, pollId: id })
       .then(() => {
         setOptions(options.map(o => ({ ...o, voted: o.id === selectedOption })))
         setOption(selectedOption)
@@ -65,6 +65,7 @@ export default function Poll () {
       setData((value) => { return { ...value, closed: true } })
       setMessage({ message: t('poll.justClosed'), severity: 'info' })
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [duration])
   useEffect(() => {
     if (data?.closed) {
@@ -103,7 +104,6 @@ export default function Poll () {
                       : <Skeleton variant='text' height={32} width='12ch' />}
                     <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
                   </Stack>
-                  {data?.user && <Typography variant='body2' color='text.secondary'>{t('poll.by', { name: data.user.name })}</Typography>}
                   {!data?.closed
                     ? (
                       <Stack direction='row' alignItems='center' gap={1}>

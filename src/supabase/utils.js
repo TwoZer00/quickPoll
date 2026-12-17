@@ -1,6 +1,6 @@
 import { supabase } from './init'
 import CError from '../error/Error'
-import { saveLastPoll } from '../utils/storage'
+import { saveLastPoll, getLastPolls } from '../utils/storage'
 
 async function ensureAuth () {
   const { data: { session } } = await supabase.auth.getSession()
@@ -64,10 +64,9 @@ async function getOptions (id) {
   const result = opts.map(o => ({ ...o, voted: o.id === votedId }))
 
   if (votedId) {
-    const { getLastPolls, saveLastPoll: save } = await import('../utils/storage')
     const polls = getLastPolls()
     const idx = polls.findIndex(p => p.id === id)
-    if (idx !== -1 && !polls[idx].voted) save({ ...polls[idx], voted: true })
+    if (idx !== -1 && !polls[idx].voted) saveLastPoll({ ...polls[idx], voted: true })
   }
 
   return result
@@ -85,10 +84,9 @@ async function setVote ({ voteId, pollId }) {
     throw CError.fromError(error)
   }
 
-  const { getLastPolls, saveLastPoll: save } = await import('../utils/storage')
   const polls = getLastPolls()
   const idx = polls.findIndex(p => p.id === pollId)
-  if (idx !== -1) save({ ...polls[idx], voted: true })
+  if (idx !== -1) saveLastPoll({ ...polls[idx], voted: true })
 }
 
 async function getResults (id) {

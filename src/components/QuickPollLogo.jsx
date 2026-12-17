@@ -60,7 +60,6 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
     const t1 = setTimeout(() => setPhase('loader'), 1500)
     const t2 = setTimeout(() => {
       setPhase('hiding')
-      sessionStorage.setItem('app_loaded', '1')
       onAnimationEnd?.()
     }, 2100)
     return () => { clearTimeout(t1); clearTimeout(t2) }

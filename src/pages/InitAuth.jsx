@@ -103,8 +103,10 @@ function InitAuthInner () {
 
   const tryReady = () => {
     if (authDoneRef.current && animDoneRef.current) {
-      sessionStorage.setItem('app_loaded', '1')
-      setAuthReady(true)
+      setTimeout(() => {
+        sessionStorage.setItem('app_loaded', '1')
+        setAuthReady(true)
+      }, 450)
     }
   }
 

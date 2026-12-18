@@ -37,6 +37,10 @@ export default {
       60: { label: 'Larga', time: '1h' },
       1440: { label: 'Día', time: '24h' }
     },
+    pollTypeLabel: 'Tipo de encuesta',
+    pollTypeMultiple: 'Opción múltiple',
+    pollTypeWordCloud: 'Nube de palabras',
+    wordCloudHint: 'Los participantes escribirán una palabra o frase corta. Los resultados aparecen como una nube de palabras.',
     createBtn: 'Crear encuesta',
     confirmTitle: '¿Publicar encuesta?',
     confirmBody: 'Una vez publicada no se puede editar.',
@@ -75,7 +79,8 @@ export default {
     seeResults: 'Ver resultados',
     backToVote: 'Volver a votar',
     ctaBtn: 'Crea tu propia encuesta',
-    noVotesYet: 'Sin votos aún'
+    noVotesYet: 'Sin votos aún',
+    wordCloudPlaceholder: 'Escribe una palabra o frase corta…'
   },
   share: {
     copyLink: 'Copiar enlace',

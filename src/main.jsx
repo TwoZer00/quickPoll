@@ -54,9 +54,15 @@ function PollWrapper () {
 
 const pollLoader = async ({ params }) => {
   try {
-    const [pollData, optionsData] = await Promise.all([getPoll(params.id), getOptions(params.id)])
-    const poll = { ...pollData, options: optionsData }
+    const pollData = await getPoll(params.id)
+    const poll = { ...pollData }
     poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes)
+    if (poll.pollType === 'word_cloud') {
+      poll.options = []
+    } else {
+      const optionsData = await getOptions(params.id)
+      poll.options = optionsData
+    }
     saveLastPoll({ id: poll.id, title: poll.title, createdAt: poll.createdAt, durationMinutes: poll.durationMinutes })
     return poll
   } catch (error) {

@@ -37,6 +37,10 @@ export default {
       60: { label: 'Long', time: '1h' },
       1440: { label: 'Day', time: '24h' }
     },
+    pollTypeLabel: 'Poll type',
+    pollTypeMultiple: 'Multiple choice',
+    pollTypeWordCloud: 'Word cloud',
+    wordCloudHint: 'Participants will type a word or short phrase. Results appear as a word cloud.',
     createBtn: 'Create Poll',
     confirmTitle: 'Publish poll?',
     confirmBody: 'Once published it cannot be edited.',
@@ -75,7 +79,8 @@ export default {
     seeResults: 'See results',
     backToVote: 'Back to vote',
     ctaBtn: 'Create your own poll',
-    noVotesYet: 'No votes yet'
+    noVotesYet: 'No votes yet',
+    wordCloudPlaceholder: 'Type a word or short phrase…'
   },
   share: {
     copyLink: 'Copy poll link',

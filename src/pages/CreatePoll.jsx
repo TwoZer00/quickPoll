@@ -1,5 +1,5 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime } from '@mui/icons-material'
+import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 
 import { useRef, useState } from 'react'
@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 export default function CreatePoll () {
   const { t } = useTranslation()
   const [options, setOptions] = useState([{ index: 0 }, { index: 1 }])
+  const [pollType, setPollType] = useState('multiple_choice')
   const idPoll = useRef()
   const [titleError, setTitleError] = useState('')
   const [duration, setDuration] = useState(30)
@@ -107,6 +108,16 @@ export default function CreatePoll () {
     e.preventDefault()
     const formData = new FormData(e.target)
     const title = formData.get('title').trim()
+
+    if (pollType === 'word_cloud') {
+      if (title.length < 3) { setTitleError(t('create.errors.titleMin')); return }
+      if (title.length > 200) { setTitleError(t('create.errors.titleMax')); return }
+      setTitleError('')
+      setPendingData({ title, optionsData: [] })
+      setShowConfirm(true)
+      return
+    }
+
     let optionsData = Object.fromEntries(formData)
     delete optionsData.title
     optionsData = Object.values(optionsData).map(v => v.trim()).filter(v => v.length > 0)
@@ -139,11 +150,11 @@ export default function CreatePoll () {
         ...(filledOptions[i]?.dominantColor && imageUploads[i] && { color: filledOptions[i].dominantColor })
       }))
 
-      createPoll({ title, options: optionsWithImages, durationMinutes: duration }).then((id) => {
+      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType }).then((id) => {
         setRequestState(requestStateEnum.success)
         idPoll.current = id
         setShowSuccess(true)
-        track('poll_created', { options: optionsWithImages.length, duration })
+        track('poll_created', { options: optionsWithImages.length, duration, pollType })
       }).catch(() => {
         setRequestState(requestStateEnum.error)
         setMessage({ message: t('create.errors.createFailed'), severity: 'error' })
@@ -174,70 +185,90 @@ export default function CreatePoll () {
 
           <Divider />
 
-          <Box
-            ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
-              flex: 1,
-              minHeight: 0,
-              py: 1,
-              overflowY: 'auto',
-              pr: 0.5,
-              scrollbarWidth: 'thin',
-              scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
-              '&::-webkit-scrollbar': { width: 4 },
-              '&::-webkit-scrollbar-track': { background: 'transparent' },
-              '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
-            }}
-          >
-            {options.map(item => (
-              <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
-                {item.imagePreview && (
-                  <Box position='relative' sx={{ width: '100%', height: 140, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
-                    <Box component='img' src={item.imagePreview} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    <Box
-                      onClick={() => handleRemoveImage(item.index)}
-                      sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.45)', opacity: 0, cursor: 'pointer', transition: 'opacity .15s', '&:hover': { opacity: 1 } }}
-                    >
-                      <Close sx={{ fontSize: 20, color: '#fff' }} />
-                    </Box>
-                  </Box>
-                )}
-                <TextField
-                  fullWidth size='small'
-                  error={!!item.error}
-                  helperText={item.error || ''}
-                  onChange={(e) => handleChange(e, item.index)}
-                  variant='outlined' label={t('create.optionLabel', { n: item.index + 1 })} autoComplete='off'
-                  name={`option ${item.index}`} value={item.value || ''}
-                  inputProps={{ maxLength: 200 }}
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position='end' sx={{ gap: 0.5 }} tabIndex={-1}>
-                        {!item.imagePreview && (
-                          <IconButton component='label' edge='end' size='small' sx={{ color: 'text.disabled' }} tabIndex={-1}>
-                            <AddPhotoAlternate fontSize='small' />
-                            <input type='file' hidden accept='image/*' onChange={(e) => handleImageChange(e, item.index)} />
-                          </IconButton>
-                        )}
-                        {options.length > 2 && (
-                          <IconButton edge='end' aria-label={t('create.optionLabel', { n: item.index + 1 })} onClick={() => handleRemove(item.index)} sx={{ minWidth: 48, minHeight: 48 }}>
-                            <Remove fontSize='small' />
-                          </IconButton>
-                        )}
-                      </InputAdornment>
-                    )
-                  }}
-                />
-              </Box>
-            ))}
+          <Box display='flex' flexDirection='column' gap={1}>
+            <Typography variant='caption' color='text.secondary'>{t('create.pollTypeLabel')}</Typography>
+            <ToggleButtonGroup
+              value={pollType} exclusive onChange={(_, v) => v && setPollType(v)} size='small'
+              sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75 } }}
+            >
+              <ToggleButton value='multiple_choice'><BallotOutlined fontSize='small' sx={{ mr: 0.75 }} />{t('create.pollTypeMultiple')}</ToggleButton>
+              <ToggleButton value='word_cloud'><Cloud fontSize='small' sx={{ mr: 0.75 }} />{t('create.pollTypeWordCloud')}</ToggleButton>
+            </ToggleButtonGroup>
           </Box>
 
-          <Button
-            startIcon={<Add />}
-            onClick={() => { handleAddOption(); requestAnimationFrame(() => optionsRef.current?.scrollTo({ top: optionsRef.current.scrollHeight, behavior: 'smooth' })) }}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {t('create.addOption')}
-          </Button>
+          {pollType === 'multiple_choice' && (
+            <>
+              <Box
+                ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
+                  flex: 1,
+                  minHeight: 0,
+                  py: 1,
+                  overflowY: 'auto',
+                  pr: 0.5,
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
+                  '&::-webkit-scrollbar': { width: 4 },
+                  '&::-webkit-scrollbar-track': { background: 'transparent' },
+                  '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
+                }}
+              >
+                {options.map(item => (
+                  <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
+                    {item.imagePreview && (
+                      <Box position='relative' sx={{ width: '100%', height: 140, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
+                        <Box component='img' src={item.imagePreview} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <Box
+                          onClick={() => handleRemoveImage(item.index)}
+                          sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.45)', opacity: 0, cursor: 'pointer', transition: 'opacity .15s', '&:hover': { opacity: 1 } }}
+                        >
+                          <Close sx={{ fontSize: 20, color: '#fff' }} />
+                        </Box>
+                      </Box>
+                    )}
+                    <TextField
+                      fullWidth size='small'
+                      error={!!item.error}
+                      helperText={item.error || ''}
+                      onChange={(e) => handleChange(e, item.index)}
+                      variant='outlined' label={t('create.optionLabel', { n: item.index + 1 })} autoComplete='off'
+                      name={`option ${item.index}`} value={item.value || ''}
+                      inputProps={{ maxLength: 200 }}
+                      InputProps={{
+                        endAdornment: (
+                          <InputAdornment position='end' sx={{ gap: 0.5 }} tabIndex={-1}>
+                            {!item.imagePreview && (
+                              <IconButton component='label' edge='end' size='small' sx={{ color: 'text.disabled' }} tabIndex={-1}>
+                                <AddPhotoAlternate fontSize='small' />
+                                <input type='file' hidden accept='image/*' onChange={(e) => handleImageChange(e, item.index)} />
+                              </IconButton>
+                            )}
+                            {options.length > 2 && (
+                              <IconButton edge='end' aria-label={t('create.optionLabel', { n: item.index + 1 })} onClick={() => handleRemove(item.index)} sx={{ minWidth: 48, minHeight: 48 }}>
+                                <Remove fontSize='small' />
+                              </IconButton>
+                            )}
+                          </InputAdornment>
+                        )
+                      }}
+                    />
+                  </Box>
+                ))}
+              </Box>
+              <Button
+                startIcon={<Add />}
+                onClick={() => { handleAddOption(); requestAnimationFrame(() => optionsRef.current?.scrollTo({ top: optionsRef.current.scrollHeight, behavior: 'smooth' })) }}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {t('create.addOption')}
+              </Button>
+            </>
+          )}
+
+          {pollType === 'word_cloud' && (
+            <Box sx={{ p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}>
+              <Typography variant='body2' color='text.secondary'>{t('create.wordCloudHint')}</Typography>
+            </Box>
+          )}
 
           <Divider />
 
@@ -281,20 +312,30 @@ export default function CreatePoll () {
           />
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle2' fontWeight={700}>{pendingData?.title}</Typography>
-            <Divider />
-            <Box display='flex' flexDirection='column' gap={0.75} sx={{ maxHeight: 240, overflowY: 'auto' }}>
-              {pendingData?.optionsData.map((opt, i) => {
-                const optObj = options.find(o => o.value?.trim() === opt)
-                return (
-                  <Box key={i} display='flex' alignItems='center' gap={1}>
-                    {optObj?.imagePreview && (
-                      <Box component='img' src={optObj.imagePreview} sx={{ width: 36, height: 36, borderRadius: 0.5, objectFit: 'cover', flexShrink: 0 }} />
-                    )}
-                    <Typography variant='body2'>{opt}</Typography>
-                  </Box>
-                )
-              })}
-            </Box>
+            {pollType === 'multiple_choice' && pendingData?.optionsData?.length > 0 && (
+              <>
+                <Divider />
+                <Box display='flex' flexDirection='column' gap={0.75} sx={{ maxHeight: 240, overflowY: 'auto' }}>
+                  {pendingData.optionsData.map((opt, i) => {
+                    const optObj = options.find(o => o.value?.trim() === opt)
+                    return (
+                      <Box key={i} display='flex' alignItems='center' gap={1}>
+                        {optObj?.imagePreview && (
+                          <Box component='img' src={optObj.imagePreview} sx={{ width: 36, height: 36, borderRadius: 0.5, objectFit: 'cover', flexShrink: 0 }} />
+                        )}
+                        <Typography variant='body2'>{opt}</Typography>
+                      </Box>
+                    )
+                  })}
+                </Box>
+              </>
+            )}
+            {pollType === 'word_cloud' && (
+              <>
+                <Divider />
+                <Typography variant='caption' color='text.secondary'>{t('create.wordCloudHint')}</Typography>
+              </>
+            )}
           </Box>
           <FormControlLabel
             control={<Checkbox size='small' checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} />}

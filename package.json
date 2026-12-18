@@ -24,6 +24,7 @@
     "@react-spring/web": "^9.7.4",
     "@supabase/supabase-js": "^2.116.0",
     "country-flag-icons": "^1.6.20",
+    "d3-force": "^3.0.1",
     "d3-shape": "^3.2.0",
     "dayjs": "^1.11.13",
     "i18next": "^26.4.2",
@@ -40,7 +41,8 @@
     "*.{js,jsx}": "eslint --max-warnings 0"
   },
   "overrides": {
-    "brace-expansion": "^1.1.17"
+    "brace-expansion": "^1.1.17",
+    "rollup": "4.9.6"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
@@ -61,6 +63,6 @@
     "playwright": "^1.63.0",
     "sharp": "^0.35.4",
     "vite": "^8.0.10",
-    "vitest": "^2.1.9"
+    "vitest": "^2.0.5"
   }
 }

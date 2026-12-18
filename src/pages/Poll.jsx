@@ -1,9 +1,9 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
-import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, TextField, Typography } from '@mui/material'
 import { Add, HowToVote } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getResults, setVote, requestStateEnum } from '../supabase/utils'
+import { getResults, setVote, getWordResponses, setWordResponse, requestStateEnum } from '../supabase/utils'
 import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
 import useTitle from '../hook/useTitle'
@@ -13,14 +13,116 @@ import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
 import usePullToRefresh from '../hook/usePullToRefresh'
+import WordCloudView from '../components/charts/WordCloudView'
+import { supabase } from '../supabase/init'
+
+import PropTypes from 'prop-types'
+
+function WordCloudPoll ({ data, id }) {
+  const { t } = useTranslation()
+  const { setMessage } = useOutletContext()
+  const [responses, setResponses] = useState([])
+  const [userResponse, setUserResponse] = useState(null)
+  const [input, setInput] = useState('')
+  const [state, setState] = useState(requestStateEnum.none)
+  const [duration, setDuration] = useState()
+  const [closed, setClosed] = useState(data.closed)
+
+  useEffect(() => {
+    getWordResponses(id).then(({ responses, userResponse }) => {
+      setResponses(responses)
+      setUserResponse(userResponse)
+      if (userResponse) setInput(userResponse)
+    })
+  }, [id])
+
+  useEffect(() => {
+    const channel = supabase.channel(`word_responses:${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'word_responses', filter: `poll_id=eq.${id}` }, () => {
+        getWordResponses(id).then(({ responses }) => setResponses(responses))
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  useEffect(() => {
+    if (duration !== undefined && duration <= 0) setClosed(true)
+  }, [duration])
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!input.trim()) return
+    setState(requestStateEnum.pending)
+    try {
+      await setWordResponse({ pollId: id, response: input.trim() })
+      setUserResponse(input.trim())
+      track('poll_voted', { pollId: id, pollType: 'word_cloud' })
+      setState(requestStateEnum.success)
+    } catch (error) {
+      setMessage({ message: t(`errors.${error.code}`) || error.message, severity: 'error' })
+      setState(requestStateEnum.error)
+    }
+  }
+
+  return (
+    <Box component={Paper} width='100%' variant='outlined' elevation={0} sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box component='main' p={2.5} pb={1} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flexShrink: 0 }}>
+        <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={1}>
+          {data?.title
+            ? <Typography variant='h4' component='h1' fontWeight={700} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data.title}</Typography>
+            : <Skeleton variant='text' height={32} width='12ch' />}
+          <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} />
+        </Stack>
+        {!closed
+          ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+          : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
+      </Box>
+
+      <Box px={2.5} py={2} sx={{ flex: 1, minHeight: 120 }}>
+        {responses.length > 0
+          ? <WordCloudView responses={responses} />
+          : <Typography variant='body2' color='text.disabled' align='center' sx={{ py: 4 }}>{t('poll.noVotesYet')}</Typography>}
+      </Box>
+
+      <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider' }}>
+        {!closed
+          ? (
+            <Box component='form' onSubmit={handleSubmit} display='flex' gap={1}>
+              <TextField
+                size='small' fullWidth
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                placeholder={t('poll.wordCloudPlaceholder')}
+                inputProps={{ maxLength: 50 }}
+                disabled={state === requestStateEnum.pending}
+              />
+              <Button
+                type='submit' variant='contained' size='small'
+                disabled={!input.trim() || state === requestStateEnum.pending}
+              >
+                {userResponse ? t('poll.changeVote') : t('poll.vote')}
+              </Button>
+            </Box>
+            )
+          : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
+      </Box>
+      <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
+    </Box>
+  )
+}
+
+WordCloudPoll.propTypes = {
+  data: PropTypes.object.isRequired,
+  id: PropTypes.string.isRequired
+}
 
 export default function Poll () {
   const [data, setData] = useState((useLoaderData()))
   const { t } = useTranslation()
   const { setMessage } = useOutletContext()
   const [state, setState] = useState()
-  const [options, setOptions] = useState(data.options)
-  const [option, setOption] = useState(options.find(option => option.voted)?.id || options[0].id)
+  const [options, setOptions] = useState(data.options ?? [])
+  const [option, setOption] = useState(options.find(option => option.voted)?.id || options[0]?.id)
   const [results, setResults] = useState()
   const [duration, setDuration] = useState()
   const { id, lang } = useParams()
@@ -34,13 +136,12 @@ export default function Poll () {
     const getData = async () => {
       if (options.find(option => option.voted)?.id === option) {
         const results = await getResults(id)
-        setResults(() => {
-          return results
-        })
+        setResults(() => results)
       }
     }
     if (data.closed) getData()
   }, [data, id, option, options])
+
   const handleSubmit = (event) => {
     setState(requestStateEnum.pending)
     event.preventDefault()
@@ -60,13 +161,15 @@ export default function Poll () {
         setState(requestStateEnum.error)
       })
   }
+
   useEffect(() => {
     if (duration !== undefined && duration <= 0) {
-      setData((value) => { return { ...value, closed: true } })
+      setData((value) => ({ ...value, closed: true }))
       setMessage({ message: t('poll.justClosed'), severity: 'info' })
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [duration])
+
   useEffect(() => {
     if (data?.closed) {
       !isVoted && setOption('-1')
@@ -81,6 +184,34 @@ export default function Poll () {
   const VALID_VIEWS = ['vote', 'bars', 'pie']
   const [viewMode, setViewMode] = useState(VALID_VIEWS.includes(paramView) ? paramView : data.closed ? 'bars' : 'vote')
   const [peekResults, setPeekResults] = useState(VALID_VIEWS.includes(paramView) && paramView !== 'vote')
+
+  if (data.pollType === 'word_cloud') {
+    return (
+      <>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          <Stack flex={1} justifyContent='center' alignItems='center' sx={{ flexDirection: { xs: 'column', lg: 'row' }, gap: 2, p: 2, minHeight: 0 }}>
+            <Box sx={{ display: { xs: 'none', lg: 'flex' }, maxWidth: 300, width: '100%' }} className='ad-wrapper'>
+              <GoogleAd adSlot='3837806330' />
+            </Box>
+            <PageWrapper maxWidth='md' sx={{ p: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <WordCloudPoll data={data} id={id} />
+              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Chip
+                  component={Link} to={`/${lang}/create`}
+                  label={t('poll.ctaBtn')} size='small' variant='outlined' clickable
+                  icon={<Add fontSize='small' />}
+                  sx={{ color: 'text.disabled', borderColor: 'divider', fontSize: '0.7rem' }}
+                />
+              </Box>
+            </PageWrapper>
+            <Box sx={{ display: { xs: 'none', lg: 'flex' }, maxWidth: 300, width: '100%' }} className='ad-wrapper'>
+              <GoogleAd adSlot='5542566407' />
+            </Box>
+          </Stack>
+        </Box>
+      </>
+    )
+  }
 
   return (
     <>

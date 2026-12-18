@@ -7,7 +7,8 @@ create table polls (
   title text not null check (char_length(title) between 3 and 200),
   created_at timestamptz not null default now(),
   duration_minutes int not null default 30 check (duration_minutes in (15, 30, 60, 360, 1440)),
-  author_id uuid references auth.users on delete set null
+  author_id uuid references auth.users on delete set null,
+  poll_type text not null default 'multiple_choice' check (poll_type in ('multiple_choice', 'word_cloud'))
 );
 
 -- Options
@@ -91,6 +92,40 @@ create trigger enforce_options_limit
 before insert on options
 for each row execute function check_options_limit();
 
+-- Word cloud responses (one per user per poll)
+create table word_responses (
+  id uuid primary key default gen_random_uuid(),
+  poll_id uuid not null references polls on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  response text not null check (char_length(response) between 1 and 50),
+  created_at timestamptz not null default now(),
+  unique (poll_id, user_id)
+);
+
+alter table word_responses enable row level security;
+
+create policy "word_responses: public read" on word_responses for select using (true);
+create policy "word_responses: auth insert" on word_responses for insert with check (
+  auth.uid() = user_id and
+  exists (
+    select 1 from polls
+    where id = poll_id
+    and poll_type = 'word_cloud'
+    and extract(epoch from (now() - created_at)) < duration_minutes * 60
+  )
+);
+create policy "word_responses: auth update own" on word_responses for update using (
+  auth.uid() = user_id and
+  exists (
+    select 1 from polls
+    where id = poll_id
+    and extract(epoch from (now() - created_at)) < duration_minutes * 60
+  )
+);
+create policy "word_responses: auth delete own" on word_responses for delete using (auth.uid() = user_id);
+
 -- Realtime
 alter publication supabase_realtime add table votes;
 alter table votes replica identity full;
+alter publication supabase_realtime add table word_responses;
+alter table word_responses replica identity full;

@@ -8,40 +8,57 @@ async function ensureAuth () {
   return (await supabase.auth.getUser()).data.user
 }
 
-async function createPoll ({ title, options, durationMinutes = 30 }) {
+async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice' }) {
   title = title.trim()
-  options = options
-    .filter(o => o.title.trim().length > 0)
-    .map(o => ({ ...o, title: o.title.trim() }))
-  const unique = [...new Map(options.map(o => [o.title.toLowerCase(), o])).values()]
-  if (title.length < 3 || title.length > 200 || unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
 
-  const user = await ensureAuth()
+  if (pollType === 'multiple_choice') {
+    options = options
+      .filter(o => o.title.trim().length > 0)
+      .map(o => ({ ...o, title: o.title.trim() }))
+    const unique = [...new Map(options.map(o => [o.title.toLowerCase(), o])).values()]
+    if (title.length < 3 || title.length > 200 || unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
 
-  const { data: poll, error: pollError } = await supabase
-    .from('polls')
-    .insert({ title, author_id: user.id, duration_minutes: durationMinutes })
-    .select('id')
-    .single()
-  if (pollError) throw CError.fromError(pollError)
+    const user = await ensureAuth()
+    const { data: poll, error: pollError } = await supabase
+      .from('polls')
+      .insert({ title, author_id: user.id, duration_minutes: durationMinutes, poll_type: pollType })
+      .select('id')
+      .single()
+    if (pollError) throw CError.fromError(pollError)
 
-  const { error: optError } = await supabase
-    .from('options')
-    .insert(unique.map(o => ({ poll_id: poll.id, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null })))
-  if (optError) throw CError.fromError(optError)
+    const { error: optError } = await supabase
+      .from('options')
+      .insert(unique.map(o => ({ poll_id: poll.id, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null })))
+    if (optError) throw CError.fromError(optError)
 
-  saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
-  return poll.id
+    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return poll.id
+  }
+
+  if (pollType === 'word_cloud') {
+    if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid poll data')
+    const user = await ensureAuth()
+    const { data: poll, error: pollError } = await supabase
+      .from('polls')
+      .insert({ title, author_id: user.id, duration_minutes: durationMinutes, poll_type: pollType })
+      .select('id')
+      .single()
+    if (pollError) throw CError.fromError(pollError)
+    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return poll.id
+  }
+
+  throw CError.fromCode(17, 'Invalid poll type')
 }
 
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, created_at, author_id, duration_minutes')
+    .select('id, title, created_at, author_id, duration_minutes, poll_type')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes }
+  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type }
   return poll
 }
 
@@ -107,6 +124,29 @@ async function getResults (id) {
   }))
 }
 
+async function getWordResponses (pollId) {
+  const user = await ensureAuth()
+  const { data, error } = await supabase
+    .from('word_responses')
+    .select('id, response, user_id')
+    .eq('poll_id', pollId)
+  if (error) throw CError.fromError(error)
+  const userResponse = data?.find(r => r.user_id === user.id)
+  return { responses: data ?? [], userResponse: userResponse?.response ?? null }
+}
+
+async function setWordResponse ({ pollId, response }) {
+  const user = await ensureAuth()
+  const { error } = await supabase.from('word_responses').upsert(
+    { poll_id: pollId, user_id: user.id, response: response.trim() },
+    { onConflict: 'poll_id,user_id' }
+  )
+  if (error) {
+    if (error.code === '42501') throw CError.fromCode(16)
+    throw CError.fromError(error)
+  }
+}
+
 const requestStateEnum = {
   none: 'none',
   pending: 'pending',
@@ -114,4 +154,4 @@ const requestStateEnum = {
   error: 'error'
 }
 
-export { createPoll, getPoll, setVote, getOptions, getResults, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, requestStateEnum }

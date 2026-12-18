@@ -94,7 +94,7 @@ function InitAuthInner () {
     }
   }, [message])
 
-  const isFirstLoad = !sessionStorage.getItem('app_loaded')
+  const isFirstLoad = !localStorage.getItem('app_loaded')
   const [authReady, setAuthReady] = useState(!isFirstLoad)
   const authDoneRef = useRef(false)
   const animDoneRef = useRef(false)
@@ -103,7 +103,7 @@ function InitAuthInner () {
 
   const tryReady = () => {
     if (authDoneRef.current && animDoneRef.current) {
-      sessionStorage.setItem('app_loaded', '1')
+      localStorage.setItem('app_loaded', '1')
       setAuthReady(true)
     }
   }
@@ -114,6 +114,11 @@ function InitAuthInner () {
       authDoneRef.current = true
       tryReady()
     })
+    const fallback = setTimeout(() => {
+      localStorage.setItem('app_loaded', '1')
+      setAuthReady(true)
+    }, 4000)
+    return () => clearTimeout(fallback)
   }, [])
 
   return (

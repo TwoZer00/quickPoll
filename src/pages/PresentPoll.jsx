@@ -6,13 +6,92 @@ import { BarChart as BarChartIcon, DonutLarge, HowToVote, Fullscreen, Fullscreen
 import { useVoteCounts } from '../components/poll/OptionsList'
 import BarChartView from '../components/charts/BarChartView'
 import PieChartView from '../components/charts/PieChartView'
+import WordCloudView from '../components/charts/WordCloudView'
 import TimeRemain from '../components/poll/TimeRemain'
 import { assignColors } from '../utils/color'
+import { getWordResponses } from '../supabase/utils'
+import { supabase } from '../supabase/init'
+
+function PresentWordCloud ({ data, id }) {
+  const { t } = useTranslation()
+  const [responses, setResponses] = useState([])
+  const [duration, setDuration] = useState()
+  const [closed, setClosed] = useState(data.closed)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const cloudContainerRef = useRef(null)
+  const [cloudSize, setCloudSize] = useState({ w: 0, h: 0 })
+
+  useEffect(() => {
+    const el = cloudContainerRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => {
+      setCloudSize({ w: entry.contentRect.width, h: entry.contentRect.height })
+    })
+    ro.observe(el)
+    setCloudSize({ w: el.offsetWidth, h: el.offsetHeight })
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    getWordResponses(id).then(({ responses }) => setResponses(responses))
+  }, [id])
+
+  useEffect(() => {
+    const channel = supabase.channel(`word_responses:${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'word_responses', filter: `poll_id=eq.${id}` }, () => {
+        getWordResponses(id).then(({ responses }) => setResponses(responses))
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) }
+    else { document.exitFullscreen(); setIsFullscreen(false) }
+  }
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', handler)
+    return () => document.removeEventListener('fullscreenchange', handler)
+  }, [])
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
+      <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
+        <Stack gap={1.5} flex={1}>
+          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>{data.title}</Typography>
+          <Stack direction='row' alignItems='center' gap={1}>
+            {!closed
+              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
+            {responses.length > 0 && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{responses.length}</Typography>} size='small' variant='outlined' />}
+          </Stack>
+        </Stack>
+        <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
+          <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>
+            {isFullscreen ? <FullscreenExit /> : <Fullscreen />}
+          </IconButton>
+        </Stack>
+      </Stack>
+      <Box ref={cloudContainerRef} sx={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden' }}>
+        {responses.length === 0
+          ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
+          : <WordCloudView responses={responses} width={cloudSize.w} height={cloudSize.h} />}
+      </Box>
+    </Box>
+  )
+}
 
 export default function PresentPoll () {
   const data = useLoaderData()
   const { t } = useTranslation()
   const { id } = useParams()
+
+  if (data.pollType === 'word_cloud') return <PresentWordCloud data={data} id={id} />
+
   const { voteCounts } = useVoteCounts(id, data.options)
   const [viewMode, setViewMode] = useState('bars')
   const [duration, setDuration] = useState()
@@ -40,13 +119,8 @@ export default function PresentPoll () {
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen()
-      setIsFullscreen(true)
-    } else {
-      document.exitFullscreen()
-      setIsFullscreen(false)
-    }
+    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) }
+    else { document.exitFullscreen(); setIsFullscreen(false) }
   }
 
   useEffect(() => {
@@ -59,9 +133,7 @@ export default function PresentPoll () {
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
       <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
         <Stack gap={1.5} flex={1}>
-          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>
-            {data.title}
-          </Typography>
+          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>{data.title}</Typography>
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
               ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
@@ -82,7 +154,6 @@ export default function PresentPoll () {
           </IconButton>
         </Stack>
       </Stack>
-
       <Box ref={chartRef} sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {total === 0
           ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>

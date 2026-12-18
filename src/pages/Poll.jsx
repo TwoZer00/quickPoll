@@ -1,8 +1,9 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
-import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, TextField, Typography } from '@mui/material'
-import { Add, HowToVote } from '@mui/icons-material'
+import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Add, CloudOutlined, FormatListBulleted, HowToVote } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '@mui/material/styles'
 import { getResults, setVote, getWordResponses, setWordResponse, requestStateEnum } from '../supabase/utils'
 import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
@@ -18,6 +19,34 @@ import { supabase } from '../supabase/init'
 
 import PropTypes from 'prop-types'
 
+function WordListView ({ responses }) {
+  const theme = useTheme()
+  const words = useMemo(() => {
+    const map = {}
+    responses.forEach(({ response }) => {
+      const w = response.trim().toLowerCase()
+      if (w) map[w] = (map[w] || 0) + 1
+    })
+    return Object.entries(map).map(([text, count]) => ({ text, count })).sort((a, b) => b.count - a.count)
+  }, [responses])
+
+  const max = words.length ? words[0].count : 1
+
+  return (
+    <Box sx={{ height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+      {words.map(({ text, count }) => (
+        <Stack key={text} direction='row' alignItems='center' gap={1}>
+          <Typography variant='body2' sx={{ minWidth: 100, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</Typography>
+          <Box sx={{ flex: 1, height: 6, borderRadius: 1, bgcolor: 'action.hover' }}>
+            <Box sx={{ width: `${(count / max) * 100}%`, height: '100%', borderRadius: 1, bgcolor: theme.palette.primary.main, transition: 'width 0.4s ease' }} />
+          </Box>
+          <Typography variant='caption' color='text.secondary' sx={{ minWidth: 24, textAlign: 'right' }}>{count}</Typography>
+        </Stack>
+      ))}
+    </Box>
+  )
+}
+
 function WordCloudPoll ({ data, id }) {
   const { t } = useTranslation()
   const { setMessage } = useOutletContext()
@@ -27,6 +56,7 @@ function WordCloudPoll ({ data, id }) {
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
+  const [view, setView] = useState('cloud')
 
   useEffect(() => {
     getWordResponses(id).then(({ responses, userResponse }) => {
@@ -71,16 +101,24 @@ function WordCloudPoll ({ data, id }) {
           {data?.title
             ? <Typography variant='h4' component='h1' fontWeight={700} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data.title}</Typography>
             : <Skeleton variant='text' height={32} width='12ch' />}
-          <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} />
+          <Stack direction='row' alignItems='center' gap={1}>
+            <ToggleButtonGroup size='small' value={view} exclusive onChange={(_, v) => v && setView(v)}>
+              <ToggleButton value='cloud'><CloudOutlined fontSize='small' /></ToggleButton>
+              <ToggleButton value='list'><FormatListBulleted fontSize='small' /></ToggleButton>
+            </ToggleButtonGroup>
+            <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
+          </Stack>
         </Stack>
         {!closed
           ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
           : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
 
-      <Box px={2.5} py={2} sx={{ flex: 1, minHeight: 120 }}>
+      <Box px={2.5} py={2} sx={{ maxHeight: 'calc(100dvh - 320px)', overflow: 'hidden' }}>
         {responses.length > 0
-          ? <WordCloudView responses={responses} />
+          ? view === 'cloud'
+            ? <WordCloudView responses={responses} />
+            : <WordListView responses={responses} />
           : <Typography variant='body2' color='text.disabled' align='center' sx={{ py: 4 }}>{t('poll.noVotesYet')}</Typography>}
       </Box>
 

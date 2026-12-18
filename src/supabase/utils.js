@@ -136,9 +136,11 @@ async function getWordResponses (pollId) {
 }
 
 async function setWordResponse ({ pollId, response }) {
+  const trimmed = response.trim()
+  if (!trimmed || trimmed.length > 50) throw CError.fromCode(17, 'Invalid response')
   const user = await ensureAuth()
   const { error } = await supabase.from('word_responses').upsert(
-    { poll_id: pollId, user_id: user.id, response: response.trim() },
+    { poll_id: pollId, user_id: user.id, response: trimmed },
     { onConflict: 'poll_id,user_id' }
   )
   if (error) {

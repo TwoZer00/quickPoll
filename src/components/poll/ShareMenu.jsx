@@ -4,7 +4,7 @@ import { DonutLarge, BarChart as BarChartIcon, Share, ContentCopy, Download, Cod
 import { QRCodeCanvas } from 'qrcode.react'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
-import { exportCSV } from '../../utils/export'
+import { exportCSV, exportWordCloudCSV } from '../../utils/export'
 import { track } from '../../utils/analytics'
 
 const XIcon = () => (
@@ -19,16 +19,24 @@ const WhatsAppIcon = () => (
   </svg>
 )
 
-const COPY_OPTIONS = [
+const COPY_OPTIONS_MC = [
   { labelKey: 'share.copyLink', param: null, icon: <ContentCopy fontSize='small' /> },
   { labelKey: 'share.copyBars', param: 'bars', icon: <BarChartIcon fontSize='small' /> },
   { labelKey: 'share.copyPie', param: 'pie', icon: <DonutLarge fontSize='small' /> }
 ]
 
-const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
+const COPY_OPTIONS_WC = [
+  { labelKey: 'share.copyLink', param: null, icon: <ContentCopy fontSize='small' /> }
+]
+
+const ShareMenu = ({ setMessage, poll, options, voteCounts, responses = [] }) => {
   const { t } = useTranslation()
   const [anchorEl, setAnchorEl] = useState(null)
-  const dataReady = Object.keys(voteCounts).length === options.length && Object.values(voteCounts).reduce((a, b) => a + b, 0) > 0
+  const isWordCloud = poll.pollType === 'word_cloud'
+  const COPY_OPTIONS = isWordCloud ? COPY_OPTIONS_WC : COPY_OPTIONS_MC
+  const dataReady = isWordCloud
+    ? responses.length > 0
+    : Object.keys(voteCounts).length === options.length && Object.values(voteCounts).reduce((a, b) => a + b, 0) > 0
 
   const getUrl = (param) => {
     const url = new URL(window.location.href)
@@ -83,7 +91,11 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
       </IconButton>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)} slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
         {dataReady && (
-          <MenuItem onClick={() => { exportCSV(poll?.title || 'poll', options, voteCounts); track('csv_exported'); setAnchorEl(null) }} sx={{ borderRadius: 2, mx: 0.5 }}>
+          <MenuItem onClick={() => {
+            isWordCloud ? exportWordCloudCSV(poll?.title || 'poll', responses) : exportCSV(poll?.title || 'poll', options, voteCounts)
+            track('csv_exported')
+            setAnchorEl(null)
+          }} sx={{ borderRadius: 2, mx: 0.5 }}>
             <ListItemIcon><Download fontSize='small' /></ListItemIcon>
             <ListItemText>{t('share.downloadCSV')}</ListItemText>
           </MenuItem>
@@ -140,7 +152,7 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts }) => {
             </ToggleButtonGroup>
           </Box>
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', height: 320 }}>
-            <iframe src={`${window.location.origin}/embed/${poll.id}${embedTheme !== 'auto' ? `?theme=${embedTheme}` : ''}`} width='100%' height='100%' frameBorder='0' style={{ display: 'block' }} />
+            <iframe src={`${window.location.origin}/embed/${poll.id}${embedTheme !== 'auto' ? `?theme=${embedTheme}` : ''}`} width='100%' height='100%' frameBorder='0' style={{ display: 'block' }} sandbox='allow-scripts allow-same-origin allow-forms' />
           </Box>
           <Box sx={{ position: 'relative' }}>
             <TextField fullWidth multiline rows={3} value={embedCode(embedTheme)} slotProps={{ input: { readOnly: true, sx: { fontFamily: 'monospace', fontSize: '0.75rem', pr: 5 } } }} />
@@ -158,7 +170,8 @@ ShareMenu.propTypes = {
   setMessage: PropTypes.func.isRequired,
   poll: PropTypes.object.isRequired,
   options: PropTypes.array.isRequired,
-  voteCounts: PropTypes.object.isRequired
+  voteCounts: PropTypes.object.isRequired,
+  responses: PropTypes.array
 }
 
 export default ShareMenu

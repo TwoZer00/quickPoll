@@ -80,7 +80,9 @@ export default {
     backToVote: 'Back to vote',
     ctaBtn: 'Create your own poll',
     noVotesYet: 'No votes yet',
-    wordCloudPlaceholder: 'Type a word or short phrase…'
+    wordCloudPlaceholder: 'Type a word or short phrase…',
+    wordCloudViewCloud: 'Cloud',
+    wordCloudViewList: 'List'
   },
   share: {
     copyLink: 'Copy poll link',

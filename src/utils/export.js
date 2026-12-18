@@ -9,6 +9,26 @@ export function exportCSV (title, options, voteCounts) {
     }),
     ['Total', total, '100%']
   ]
+  download(title, rows)
+}
+
+export function exportWordCloudCSV (title, responses) {
+  const map = {}
+  responses.forEach(({ response }) => {
+    const w = response.trim().toLowerCase()
+    if (w) map[w] = (map[w] || 0) + 1
+  })
+  const sorted = Object.entries(map).sort((a, b) => b[1] - a[1])
+  const total = responses.length
+  const rows = [
+    ['Word', 'Count', 'Percentage'],
+    ...sorted.map(([word, count]) => [word, count, `${Math.round((count / total) * 100)}%`]),
+    ['Total', total, '100%']
+  ]
+  download(title, rows)
+}
+
+function download (title, rows) {
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
   const blob = new Blob([csv], { type: 'text/csv' })
   const url = URL.createObjectURL(blob)

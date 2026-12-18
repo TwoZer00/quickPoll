@@ -80,7 +80,9 @@ export default {
     backToVote: 'Volver a votar',
     ctaBtn: 'Crea tu propia encuesta',
     noVotesYet: 'Sin votos aún',
-    wordCloudPlaceholder: 'Escribe una palabra o frase corta…'
+    wordCloudPlaceholder: 'Escribe una palabra o frase corta…',
+    wordCloudViewCloud: 'Nube',
+    wordCloudViewList: 'Lista'
   },
   share: {
     copyLink: 'Copiar enlace',

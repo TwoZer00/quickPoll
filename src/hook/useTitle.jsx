@@ -27,8 +27,7 @@ export default function useTitle ({ title, description }) {
   const currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'en'
 
   useEffect(() => {
-    const temp = title.split(' - ')[1] || title.split(' - ')[0]
-    const fullTitle = `QuickPoll - ${temp}`
+    const fullTitle = `QuickPoll - ${title}`
     document.title = fullTitle
     document.documentElement.lang = currentLang
     setMeta('og:title', fullTitle)
@@ -41,7 +40,7 @@ export default function useTitle ({ title, description }) {
       setMeta('twitter:description', description)
     }
     // hreflang alternate links
-    const pathWithoutLang = window.location.pathname.replace(/^\/[a-z]{2}(\/)/, '$1') || '/'
+    const pathWithoutLang = window.location.pathname.replace(/^\/[a-z]{2}(\/.*)?$/, '$1') || '/'
     SUPPORTED_LANGS.forEach(l => setHreflang(l, `${BASE_URL}/${l}${pathWithoutLang}`))
     setHreflang('x-default', `${BASE_URL}/en${pathWithoutLang}`)
   }, [title, description, currentLang])

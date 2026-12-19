@@ -129,10 +129,12 @@ export default {
     createNew: 'Create a poll'
   },
   terms: {
-    pageTitle: 'Terms of Service'
+    pageTitle: 'Terms of Service',
+    description: 'Read the Terms of Service for QuickPoll.'
   },
   privacy: {
-    pageTitle: 'Privacy Policy'
+    pageTitle: 'Privacy Policy',
+    description: 'Read the Privacy Policy for QuickPoll.'
   },
   status: {
     up: 'Operational',

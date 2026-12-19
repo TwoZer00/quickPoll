@@ -2,7 +2,7 @@
   "name": "QuickPoll",
   "short_name": "QuickPoll",
   "description": "Create quick polls, share them and see results in real time.",
-  "start_url": "/",
+  "start_url": "/en/create",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#3949ab",

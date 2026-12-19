@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 export default function Privacy () {
   const { t, i18n } = useTranslation()
-  useTitle({ title: t('privacy.pageTitle') })
+  useTitle({ title: t('privacy.pageTitle'), description: t('privacy.description') })
   const [content, setContent] = useState('')
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en'
 

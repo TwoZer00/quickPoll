@@ -129,10 +129,12 @@ export default {
     createNew: 'Crear encuesta'
   },
   terms: {
-    pageTitle: 'Términos de Servicio'
+    pageTitle: 'Términos de Servicio',
+    description: 'Lee los Términos de Servicio de QuickPoll.'
   },
   privacy: {
-    pageTitle: 'Política de Privacidad'
+    pageTitle: 'Política de Privacidad',
+    description: 'Lee la Política de Privacidad de QuickPoll.'
   },
   status: {
     up: 'Operacional',

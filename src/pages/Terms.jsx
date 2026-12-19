@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 export default function Terms () {
   const { t, i18n } = useTranslation()
-  useTitle({ title: t('terms.pageTitle') })
+  useTitle({ title: t('terms.pageTitle'), description: t('terms.description') })
   const [content, setContent] = useState('')
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en'
 

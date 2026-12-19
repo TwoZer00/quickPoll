@@ -24,15 +24,17 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 
 ### Polling
 - 🗳️ Create polls with up to 20 options and optional images per option
+- 💬 Word cloud polls — collect free-text responses, visualized as an animated word cloud
 - ⏱️ Configurable duration — 15m, 30m, 1h or 24h — auto-closes and publishes results
 - 🔒 Anonymous authentication — no personal data collected or required
 - ✏️ Change your vote while the poll is open
 
 ### Results
 - 📊 Live results with bar and pie chart views, updated in real time
+- ☁️ Word cloud view with animated entry/exit, switchable to list view
 - 👁️ See results without voting (peek mode)
 - 🏆 Vote count displayed prominently
-- 📥 Export results as CSV
+- 📥 Export results as CSV (multiple choice) or word/count/percentage CSV (word cloud)
 
 ### Sharing
 - 🔗 Share via link, X or WhatsApp
@@ -67,6 +69,7 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 | i18n | 💰 | 💰 | ❌ | ✅ |
 | Change vote | ✅ | ❌ | ✅ | ✅ |
 | Presentation mode | ✅ | ✅ | ✅ | ✅ |
+| Word cloud polls | ❌ | 💰 | 💰 | ✅ |
 
 💰 = paid plan only
 
@@ -134,7 +137,7 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 ```
 src/
 ├── components/
-│   ├── charts/         # BarChartView, PieChartView
+│   ├── charts/         # BarChartView, PieChartView, WordCloudView
 │   ├── poll/           # Option, OptionsList, ShareMenu, TimeRemain
 │   ├── ErrorBoundary.jsx
 │   ├── FadeScroll.jsx
@@ -161,12 +164,12 @@ src/
 ├── supabase/
 │   ├── init.js         # Supabase client
 │   ├── schema.sql      # Table definitions and RLS policies
-│   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults
+│   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults, setWordResponse, getWordResponses
 ├── utils/
 │   ├── analytics.js    # Umami event tracking
 │   ├── cloudinary.js   # Image upload
 │   ├── color.js        # Dominant color extraction, option color assignment
-│   ├── export.js       # CSV export
+│   ├── export.js       # CSV export (exportResultsCSV, exportWordCloudCSV)
 │   ├── storage.js      # localStorage poll history (getLastPolls, saveLastPoll)
 │   └── utils.js        # isPollClosed
 └── main.jsx            # Router, pollLoader, app entry point
@@ -192,9 +195,22 @@ src/
 ALTER TABLE polls
   ADD COLUMN duration_minutes int NOT NULL DEFAULT 30
   CHECK (duration_minutes IN (15, 30, 60, 1440));
+
+ALTER TABLE polls
+  ADD COLUMN poll_type text NOT NULL DEFAULT 'multiple_choice'
+  CHECK (poll_type IN ('multiple_choice', 'word_cloud'));
+
+CREATE TABLE word_responses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  poll_id uuid REFERENCES polls(id) ON DELETE CASCADE NOT NULL,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  response text NOT NULL CHECK (char_length(response) BETWEEN 1 AND 50),
+  created_at timestamptz DEFAULT now(),
+  UNIQUE (poll_id, user_id)
+);
 ```
 
-RLS policies on `votes` use `duration_minutes * 60` to enforce the poll duration server-side, preventing votes after a poll closes.
+RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
 
 ## Roadmap
 
@@ -216,6 +232,7 @@ RLS policies on `votes` use `duration_minutes * 60` to enforce the poll duration
 - [x] Dynamic OG tags via Netlify Edge Function
 - [x] Change vote with hint
 - [x] Real-time poll closed notification
+- [x] Word cloud poll type — animated cloud + list view, CSV export, embed & presentation support
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
 - [ ] Public REST API — separate repo, Hono + Cloudflare Workers
 - [ ] Webhooks — notify external systems when a poll closes

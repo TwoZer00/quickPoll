@@ -54,11 +54,11 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, created_at, author_id, duration_minutes, poll_type')
+    .select('id, title, created_at, closed_at, author_id, duration_minutes, poll_type')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type }
+  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null }
   return poll
 }
 
@@ -124,6 +124,16 @@ async function getResults (id) {
   }))
 }
 
+async function closePoll (pollId) {
+  const user = await ensureAuth()
+  const { error } = await supabase
+    .from('polls')
+    .update({ closed_at: new Date().toISOString() })
+    .eq('id', pollId)
+    .eq('author_id', user.id)
+  if (error) throw CError.fromError(error)
+}
+
 async function getWordResponses (pollId) {
   const user = await ensureAuth()
   const { data, error } = await supabase
@@ -156,4 +166,4 @@ const requestStateEnum = {
   error: 'error'
 }
 
-export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, closePoll, requestStateEnum }

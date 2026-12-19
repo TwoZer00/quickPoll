@@ -1,10 +1,10 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
-import { Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { Add, CloudOutlined, FormatListBulleted, HowToVote } from '@mui/icons-material'
+import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@mui/material/styles'
-import { getResults, setVote, getWordResponses, setWordResponse, requestStateEnum } from '../supabase/utils'
+import { getResults, setVote, getWordResponses, setWordResponse, closePoll, requestStateEnum } from '../supabase/utils'
 import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
 import useTitle from '../hook/useTitle'
@@ -13,11 +13,21 @@ import OptionsList, { useVoteCounts } from '../components/poll/OptionsList'
 import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
+import { saveLastPoll, getLastPolls } from '../utils/storage'
 import usePullToRefresh from '../hook/usePullToRefresh'
 import WordCloudView from '../components/charts/WordCloudView'
 import { supabase } from '../supabase/init'
 
 import PropTypes from 'prop-types'
+
+function CloseVoteIcon () {
+  return (
+    <Box sx={{ position: 'relative', width: 24, height: 24, display: 'inline-flex' }}>
+      <HowToVote sx={{ fontSize: 24 }} />
+      <RemoveCircle sx={{ fontSize: 11, position: 'absolute', bottom: -1, right: -2, color: 'error.main', bgcolor: 'background.paper', borderRadius: '50%' }} />
+    </Box>
+  )
+}
 
 function WordListView ({ responses }) {
   const theme = useTheme()
@@ -61,6 +71,20 @@ function WordCloudPoll ({ data, id }) {
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const [view, setView] = useState('cloud')
+  const [authorId, setAuthorId] = useState(null)
+  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
+  const isAuthorResolved = authorId === data.author_id
+  const [confirmClose, setConfirmClose] = useState(false)
+
+  const handleClosePoll = async () => {
+    await closePoll(id)
+    setClosed(true)
+    const polls = getLastPolls()
+    const p = polls.find(p => p.id === id)
+    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
+    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' })
+    setConfirmClose(false)
+  }
 
   useEffect(() => {
     getWordResponses(id).then(({ responses, userResponse }) => {
@@ -106,16 +130,26 @@ function WordCloudPoll ({ data, id }) {
             ? <Typography variant='h4' component='h1' fontWeight={700} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data.title}</Typography>
             : <Skeleton variant='text' height={32} width='12ch' />}
           <Stack direction='row' alignItems='center' gap={1}>
+            {isAuthorResolved && !closed && (
+              <Tooltip title={t('poll.closePoll')}>
+                <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
+                  <CloseVoteIcon />
+                </IconButton>
+              </Tooltip>
+            )}
+            <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
+          </Stack>
+        </Stack>
+        {!closed && (
+          <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
+            <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
             <ToggleButtonGroup size='small' value={view} exclusive onChange={(_, v) => v && setView(v)}>
               <ToggleButton value='cloud'><CloudOutlined fontSize='small' /></ToggleButton>
               <ToggleButton value='list'><FormatListBulleted fontSize='small' /></ToggleButton>
             </ToggleButtonGroup>
-            <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
           </Stack>
-        </Stack>
-        {!closed
-          ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
-          : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
+        )}
+        {closed && <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
 
       <Box px={2.5} py={2} sx={{ maxHeight: 'calc(100dvh - 320px)', overflow: 'hidden' }}>
@@ -149,6 +183,17 @@ function WordCloudPoll ({ data, id }) {
           : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
       </Box>
       <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
+
+      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
+        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
+        <DialogContent>
+          <Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button>
+          <Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }
@@ -173,6 +218,17 @@ export default function Poll () {
   useEffect(() => { scrollRef.current = document.getElementById('main-content') }, [])
   const { refreshing } = usePullToRefresh(refresh, scrollRef)
   useTitle({ title: data?.title || 'Poll', description: t('poll.voteOn', { title: data?.title || '' }) })
+  const [confirmClose, setConfirmClose] = useState(false)
+
+  const handleClosePoll = async () => {
+    await closePoll(id)
+    setData(v => ({ ...v, closed: true }))
+    const polls = getLastPolls()
+    const p = polls.find(p => p.id === id)
+    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
+    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' })
+    setConfirmClose(false)
+  }
 
   useEffect(() => {
     const getData = async () => {
@@ -221,6 +277,9 @@ export default function Poll () {
 
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
   const totalVotes = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
+  const [authorId, setAuthorId] = useState(null)
+  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
+  const isAuthor = authorId === data.author_id
   const [searchParams] = useSearchParams()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
   const VALID_VIEWS = ['vote', 'bars', 'pie']
@@ -275,7 +334,16 @@ export default function Poll () {
                     {data?.title
                       ? <Typography variant='h4' component='h1' fontWeight={700} title={data?.title} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'break-word', flex: 1 }}>{data?.title}</Typography>
                       : <Skeleton variant='text' height={32} width='12ch' />}
-                    <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
+                    <Stack direction='row' alignItems='center' gap={0.5}>
+                      {isAuthor && !data?.closed && (
+                        <Tooltip title={t('poll.closePoll')}>
+                          <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
+                            <CloseVoteIcon />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
+                    </Stack>
                   </Stack>
                   {!data?.closed
                     ? (
@@ -343,6 +411,17 @@ export default function Poll () {
           </Box>
         </Stack>
       </Box>
+
+      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
+        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
+        <DialogContent>
+          <Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button>
+          <Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button>
+        </DialogActions>
+      </Dialog>
     </>
   )
 }

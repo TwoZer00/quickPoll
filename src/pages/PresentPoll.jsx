@@ -11,6 +11,7 @@ import TimeRemain from '../components/poll/TimeRemain'
 import { assignColors } from '../utils/color'
 import { getWordResponses } from '../supabase/utils'
 import { supabase } from '../supabase/init'
+import PropTypes from 'prop-types'
 
 function PresentWordCloud ({ data, id }) {
   const { t } = useTranslation()
@@ -47,9 +48,17 @@ function PresentWordCloud ({ data, id }) {
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
 
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setClosed(true)
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) }
-    else { document.exitFullscreen(); setIsFullscreen(false) }
+    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) } else { document.exitFullscreen(); setIsFullscreen(false) }
   }
 
   useEffect(() => {
@@ -85,13 +94,13 @@ function PresentWordCloud ({ data, id }) {
   )
 }
 
-export default function PresentPoll () {
-  const data = useLoaderData()
+PresentWordCloud.propTypes = {
+  data: PropTypes.object.isRequired,
+  id: PropTypes.string.isRequired
+}
+
+function PresentMultipleChoice ({ data, id }) {
   const { t } = useTranslation()
-  const { id } = useParams()
-
-  if (data.pollType === 'word_cloud') return <PresentWordCloud data={data} id={id} />
-
   const { voteCounts } = useVoteCounts(id, data.options)
   const [viewMode, setViewMode] = useState('bars')
   const [duration, setDuration] = useState()
@@ -118,9 +127,17 @@ export default function PresentPoll () {
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
 
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setClosed(true)
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) }
-    else { document.exitFullscreen(); setIsFullscreen(false) }
+    if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true) } else { document.exitFullscreen(); setIsFullscreen(false) }
   }
 
   useEffect(() => {
@@ -163,4 +180,16 @@ export default function PresentPoll () {
       </Box>
     </Box>
   )
+}
+
+PresentMultipleChoice.propTypes = {
+  data: PropTypes.object.isRequired,
+  id: PropTypes.string.isRequired
+}
+
+export default function PresentPoll () {
+  const data = useLoaderData()
+  const { id } = useParams()
+  if (data.pollType === 'word_cloud') return <PresentWordCloud data={data} id={id} />
+  return <PresentMultipleChoice data={data} id={id} />
 }

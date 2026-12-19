@@ -12,6 +12,7 @@ import WordCloudView from '../components/charts/WordCloudView'
 import { OpenInNew } from '@mui/icons-material'
 import { track } from '../utils/analytics'
 import { supabase } from '../supabase/init'
+import PropTypes from 'prop-types'
 
 function EmbedWordCloud ({ data, id }) {
   const { t } = useTranslation()
@@ -42,6 +43,15 @@ function EmbedWordCloud ({ data, id }) {
   }, [id])
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setClosed(true)
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -105,17 +115,16 @@ function EmbedWordCloud ({ data, id }) {
   )
 }
 
-export default function EmbedPoll () {
-  const [data, setData] = useState(useLoaderData())
+EmbedWordCloud.propTypes = {
+  data: PropTypes.object.isRequired,
+  id: PropTypes.string.isRequired
+}
+
+function EmbedMultipleChoice ({ data: initialData, id }) {
   const { t } = useTranslation()
-  const { id } = useParams()
-
-  useTitle({ title: `QuickPoll - ${data?.title}`, description: `Vote on: ${data?.title}` })
-
-  if (data.pollType === 'word_cloud') return <EmbedWordCloud data={data} id={id} />
-
+  const [data, setData] = useState(initialData)
   const [state, setState] = useState()
-  const [options, setOptions] = useState(data.options)
+  const [options, setOptions] = useState(initialData.options)
   const [option, setOption] = useState(options.find(o => o.voted)?.id || options[0].id)
   const [results, setResults] = useState()
   const [duration, setDuration] = useState()
@@ -151,6 +160,15 @@ export default function EmbedPoll () {
 
   useEffect(() => { if (duration <= 0) setData(v => ({ ...v, closed: true })) }, [duration])
   useEffect(() => { if (data?.closed && !isVoted) setOption('-1') }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setData(v => ({ ...v, closed: true }))
+      })
+      .subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
 
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
 
@@ -191,4 +209,17 @@ export default function EmbedPoll () {
       <Box className='ad-wrapper'><GoogleAd adSlot='3837806330' /></Box>
     </Stack>
   )
+}
+
+EmbedMultipleChoice.propTypes = {
+  data: PropTypes.object.isRequired,
+  id: PropTypes.string.isRequired
+}
+
+export default function EmbedPoll () {
+  const data = useLoaderData()
+  const { id } = useParams()
+  useTitle({ title: `QuickPoll - ${data?.title}`, description: `Vote on: ${data?.title}` })
+  if (data.pollType === 'word_cloud') return <EmbedWordCloud data={data} id={id} />
+  return <EmbedMultipleChoice data={data} id={id} />
 }

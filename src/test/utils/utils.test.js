@@ -26,4 +26,8 @@ describe('isPollClosed', () => {
   it('respects custom duration (1440 min)', () => {
     expect(isPollClosed(Date.now() - 60 * 60 * 1000, 1440)).toBe(false)
   })
+
+  it('returns true immediately when closedAt is set', () => {
+    expect(isPollClosed(Date.now(), 1440, '2024-01-01T00:00:00Z')).toBe(true)
+  })
 })

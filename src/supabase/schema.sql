@@ -6,6 +6,7 @@ create table polls (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(title) between 3 and 200),
   created_at timestamptz not null default now(),
+  closed_at timestamptz,
   duration_minutes int not null default 30 check (duration_minutes in (15, 30, 60, 360, 1440)),
   author_id uuid references auth.users on delete set null,
   poll_type text not null default 'multiple_choice' check (poll_type in ('multiple_choice', 'word_cloud'))
@@ -37,6 +38,7 @@ alter table votes enable row level security;
 
 create policy "polls: public read" on polls for select using (true);
 create policy "polls: auth insert" on polls for insert with check (auth.uid() = author_id);
+create policy "polls: author close" on polls for update using (auth.uid() = author_id) with check (auth.uid() = author_id);
 
 create policy "options: public read" on options for select using (true);
 create policy "options: auth insert" on options for insert with check (

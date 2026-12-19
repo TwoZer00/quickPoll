@@ -56,7 +56,7 @@ const pollLoader = async ({ params }) => {
   try {
     const pollData = await getPoll(params.id)
     const poll = { ...pollData }
-    poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes)
+    poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes, poll.closedAt)
     if (poll.pollType === 'word_cloud') {
       poll.options = []
     } else {

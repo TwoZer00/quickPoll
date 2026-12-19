@@ -84,7 +84,11 @@ export default {
     wordCloudViewCloud: 'Nube',
     wordCloudViewList: 'Lista',
     wordCloudSend: 'Enviar',
-    wordCloudUpdate: 'Actualizar'
+    wordCloudUpdate: 'Actualizar',
+    closePoll: 'Cerrar encuesta',
+    closedByAuthor: 'Encuesta cerrada',
+    closeConfirmTitle: '¿Cerrar encuesta?',
+    closeConfirmBody: 'Esto detendrá la votación inmediatamente. Esta acción no se puede deshacer.'
   },
   share: {
     copyLink: 'Copiar enlace',
@@ -143,6 +147,9 @@ export default {
   },
   footer: {
     madeBy: 'Hecho por'
+  },
+  common: {
+    cancel: 'Cancelar'
   },
   errors: {
     15: 'encuesta no encontrada',

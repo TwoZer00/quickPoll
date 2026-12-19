@@ -84,7 +84,11 @@ export default {
     wordCloudViewCloud: 'Cloud',
     wordCloudViewList: 'List',
     wordCloudSend: 'Send',
-    wordCloudUpdate: 'Update'
+    wordCloudUpdate: 'Update',
+    closePoll: 'Close poll',
+    closedByAuthor: 'Poll closed',
+    closeConfirmTitle: 'Close poll?',
+    closeConfirmBody: 'This will immediately stop voting. This action cannot be undone.'
   },
   share: {
     copyLink: 'Copy poll link',
@@ -143,6 +147,9 @@ export default {
   },
   footer: {
     madeBy: 'Made by'
+  },
+  common: {
+    cancel: 'Cancel'
   },
   errors: {
     15: 'poll not found',

@@ -82,7 +82,9 @@ export default {
     noVotesYet: 'Sin votos aún',
     wordCloudPlaceholder: 'Escribe una palabra o frase corta…',
     wordCloudViewCloud: 'Nube',
-    wordCloudViewList: 'Lista'
+    wordCloudViewList: 'Lista',
+    wordCloudSend: 'Enviar',
+    wordCloudUpdate: 'Actualizar'
   },
   share: {
     copyLink: 'Copiar enlace',

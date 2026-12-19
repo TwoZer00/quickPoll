@@ -82,7 +82,9 @@ export default {
     noVotesYet: 'No votes yet',
     wordCloudPlaceholder: 'Type a word or short phrase…',
     wordCloudViewCloud: 'Cloud',
-    wordCloudViewList: 'List'
+    wordCloudViewList: 'List',
+    wordCloudSend: 'Send',
+    wordCloudUpdate: 'Update'
   },
   share: {
     copyLink: 'Copy poll link',

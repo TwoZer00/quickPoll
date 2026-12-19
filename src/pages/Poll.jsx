@@ -47,6 +47,10 @@ function WordListView ({ responses }) {
   )
 }
 
+WordListView.propTypes = {
+  responses: PropTypes.array.isRequired
+}
+
 function WordCloudPoll ({ data, id }) {
   const { t } = useTranslation()
   const { setMessage } = useOutletContext()
@@ -138,7 +142,7 @@ function WordCloudPoll ({ data, id }) {
                 type='submit' variant='contained' size='small'
                 disabled={!input.trim() || state === requestStateEnum.pending}
               >
-                {userResponse ? t('poll.changeVote') : t('poll.vote')}
+                {userResponse ? t('poll.wordCloudUpdate') : t('poll.wordCloudSend')}
               </Button>
             </Box>
             )

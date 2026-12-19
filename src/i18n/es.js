@@ -11,13 +11,13 @@ export default {
     installPrompt: 'Instala QuickPoll para acceso rápido'
   },
   home: {
-    title: 'Encuestas rápidas y fáciles',
-    subtitle: 'Crea encuestas en segundos, comparte un enlace y mira los votos en tiempo real.',
+    title: 'Encuestas instantáneas, resultados reales',
+    subtitle: 'Sin cuenta, sin pagos. Crea una encuesta en segundos y compártela con cualquiera.',
     createBtn: 'Crear encuesta',
     features: {
-      instant: { label: 'Creación instantánea', desc: 'Sin registro' },
-      sharing: { label: 'Fácil de compartir', desc: 'Un solo enlace' },
-      results: { label: 'Resultados en vivo', desc: 'Votos en tiempo real' }
+      anonymous: { label: 'Sin cuenta', desc: 'Gratis para siempre, sin registro' },
+      blind: { label: 'Resultados en vivo', desc: 'Mira los votos llegar en tiempo real' },
+      selfDestruct: { label: 'Todo incluido', desc: 'QR, embed, CSV — todo gratis' }
     }
   },
   create: {
@@ -41,6 +41,16 @@ export default {
     pollTypeMultiple: 'Opción múltiple',
     pollTypeWordCloud: 'Nube de palabras',
     wordCloudHint: 'Los participantes escribirán una palabra o frase corta. Los resultados aparecen como una nube de palabras.',
+    advancedOptions: 'Opciones avanzadas',
+    anonymousLabel: 'Anónima',
+    anonymousPoll: 'Sin dueño — nadie puede cerrarla antes de tiempo',
+    blindLabel: 'Ciega',
+    blindPoll: 'Resultados ocultos hasta que cierre la encuesta',
+    selfDestructLabel: 'Autodestrucción',
+    selfDestructDesc: 'La encuesta y todos sus datos se eliminan permanentemente al cerrar',
+    selfDestructOnClose: 'Al cerrar',
+    selfDestructHours: '{{n}}h después',
+    selfDestructOnCloseWarning: 'Los datos se borrarán inmediatamente al cerrar — los resultados no serán visibles después.',
     createBtn: 'Crear encuesta',
     confirmTitle: '¿Publicar encuesta?',
     confirmBody: 'Una vez publicada no se puede editar.',
@@ -79,6 +89,11 @@ export default {
     seeResults: 'Ver resultados',
     backToVote: 'Volver a votar',
     ctaBtn: 'Crea tu propia encuesta',
+    deletingSoon: 'Borrando pronto',
+    deletingAt: 'Se borra a las {{time}}',
+    blindActive: 'Resultados ocultos — se revelarán cuando cierre la encuesta',
+    blindLabel: 'Ciega',
+    selfDestructLabel: 'Autodestrucción',
     noVotesYet: 'Sin votos aún',
     wordCloudPlaceholder: 'Escribe una palabra o frase corta…',
     wordCloudViewCloud: 'Nube',

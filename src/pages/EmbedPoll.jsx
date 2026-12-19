@@ -171,6 +171,7 @@ function EmbedMultipleChoice ({ data: initialData, id }) {
   }, [id])
 
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
+  const isBlind = data.blind && !data.closed
 
   return (
     <Stack sx={{ p: 1.5, gap: 1.5, minHeight: '100dvh', bgcolor: 'background.default' }}>
@@ -190,7 +191,7 @@ function EmbedMultipleChoice ({ data: initialData, id }) {
             {!data?.closed
               ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
-            <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(e) => setOption(e.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} />
+            <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(e) => setOption(e.target.value)} results={results} id={id} setResults={setResults} voteCounts={isBlind ? {} : voteCounts} />
             {!data?.closed && (
               <Button
                 type='submit' variant='contained' size='large'

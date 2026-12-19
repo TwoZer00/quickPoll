@@ -28,6 +28,9 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 - ⏱️ Configurable duration — 15m, 30m, 1h or 24h — auto-closes and publishes results
 - 🔒 Anonymous authentication — no personal data collected or required
 - ✏️ Change your vote while the poll is open
+- 👤 Anonymous polls — no owner, cannot be closed early by anyone
+- 🙈 Blind polls — results hidden from all participants until the poll closes
+- 💣 Self-destruct — poll and all data permanently deleted after closing, with configurable delay (on close, 1h, 6h, 12h, 24h)
 
 ### Results
 - 📊 Live results with bar and pie chart views, updated in real time
@@ -55,6 +58,9 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 
 | Feature | Slido | Mentimeter | Poll Everywhere | QuickPoll |
 |---------|-------|------------|-----------------|-----------|
+| Anonymous polls | ❌ | ❌ | ❌ | ✅ |
+| Blind results | ❌ | ❌ | ❌ | ✅ |
+| Self-destruct | ❌ | ❌ | ❌ | ✅ |
 | No sign-up required | ❌ | ❌ | ❌ | ✅ |
 | Images in options | 💰 | 💰 | 💰 | ✅ |
 | Configurable duration | ❌ | ❌ | ❌ | ✅ |
@@ -200,6 +206,22 @@ ALTER TABLE polls
   ADD COLUMN poll_type text NOT NULL DEFAULT 'multiple_choice'
   CHECK (poll_type IN ('multiple_choice', 'word_cloud'));
 
+ALTER TABLE polls
+  ADD COLUMN blind boolean NOT NULL DEFAULT false;
+
+ALTER TABLE polls
+  ADD COLUMN delete_delay_minutes int NULL;
+
+-- Allow anonymous polls (no author)
+DROP POLICY "polls: auth insert" ON polls;
+CREATE POLICY "polls: auth insert" ON polls FOR INSERT WITH CHECK (
+  author_id IS NULL OR auth.uid() = author_id
+);
+
+-- Prevent blind + instant delete combination
+ALTER TABLE polls ADD CONSTRAINT blind_requires_delay
+  CHECK (NOT (blind = true AND delete_delay_minutes = 0));
+
 CREATE TABLE word_responses (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   poll_id uuid REFERENCES polls(id) ON DELETE CASCADE NOT NULL,
@@ -211,6 +233,26 @@ CREATE TABLE word_responses (
 ```
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
+
+### Self-destruct cron job
+
+Requires `pg_cron` extension enabled in Supabase Dashboard → Database → Extensions.
+
+```sql
+SELECT cron.schedule(
+  'delete-expired-polls',
+  '*/5 * * * *',
+  $$
+    DELETE FROM polls
+    WHERE delete_delay_minutes IS NOT NULL
+    AND (
+      (closed_at IS NOT NULL AND closed_at + (delete_delay_minutes * interval '1 minute') <= now())
+      OR
+      (closed_at IS NULL AND created_at + ((duration_minutes + delete_delay_minutes) * interval '1 minute') <= now())
+    );
+  $$
+);
+```
 
 ## Roadmap
 
@@ -233,6 +275,9 @@ RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enfo
 - [x] Change vote with hint
 - [x] Real-time poll closed notification
 - [x] Word cloud poll type — animated cloud + list view, CSV export, embed & presentation support
+- [x] Anonymous polls — no owner, cannot be closed early
+- [x] Blind polls — results hidden until poll closes
+- [x] Self-destruct — automatic data deletion with configurable delay
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
 - [ ] Public REST API — separate repo, Hono + Cloudflare Workers
 - [ ] Webhooks — notify external systems when a poll closes

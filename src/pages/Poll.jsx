@@ -1,6 +1,6 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
-import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle } from '@mui/icons-material'
+import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle, DeleteForever as DeleteForeverIcon, LockOutlined } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@mui/material/styles'
@@ -280,11 +280,12 @@ export default function Poll () {
   const [authorId, setAuthorId] = useState(null)
   useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
   const isAuthor = authorId === data.author_id
+  const isBlind = data.blind && !data.closed
   const [searchParams] = useSearchParams()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
   const VALID_VIEWS = ['vote', 'bars', 'pie']
   const [viewMode, setViewMode] = useState(VALID_VIEWS.includes(paramView) ? paramView : data.closed ? 'bars' : 'vote')
-  const [peekResults, setPeekResults] = useState(VALID_VIEWS.includes(paramView) && paramView !== 'vote')
+  const [peekResults, setPeekResults] = useState(!isBlind && VALID_VIEWS.includes(paramView) && paramView !== 'vote')
 
   if (data.pollType === 'word_cloud') {
     return (
@@ -347,22 +348,35 @@ export default function Poll () {
                   </Stack>
                   {!data?.closed
                     ? (
-                      <Stack direction='row' alignItems='center' gap={1}>
+                      <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
                         <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
-                        {totalVotes > 0 && !isVoted && !peekResults && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
+                        {totalVotes > 0 && !isVoted && !peekResults && !isBlind && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
+                        {isBlind && <Tooltip title={t('poll.blindActive')}><Chip icon={<LockOutlined fontSize='small' />} label={<Typography variant='caption'>{t('poll.blindLabel')}</Typography>} size='small' variant='outlined' sx={{ cursor: 'default' }} /></Tooltip>}
+                        {data.deleteDelayMinutes !== null && <Tooltip title={data.deleteDelayMinutes === 0 ? t('poll.deletingSoon') : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}><Chip icon={<DeleteForeverIcon fontSize='small' />} label={<Typography variant='caption'>{t('poll.selfDestructLabel')}</Typography>} size='small' variant='outlined' sx={{ cursor: 'default' }} /></Tooltip>}
                       </Stack>
                       )
                     : (
-                      <Typography variant='caption' color='text.secondary'>
-                        {t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}
-                      </Typography>
+                      <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
+                        <Typography variant='caption' color='text.secondary'>
+                          {t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}
+                        </Typography>
+                        {data.deleteDelayMinutes !== null && (
+                          <Chip
+                            icon={<DeleteForeverIcon fontSize='small' />}
+                            label={data.deleteDelayMinutes === 0
+                              ? t('poll.deletingSoon')
+                              : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}
+                            size='small' color='error' variant='outlined'
+                          />
+                        )}
+                      </Stack>
                       )}
                 </Box>
-                <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={voteCounts} onViewChange={(v) => { setViewMode(v); setPeekResults(v !== 'vote') }} forceShowResult={peekResults} isVoted={isVoted} />
+                <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(event) => setOption(event.target.value)} results={results} id={id} setResults={setResults} voteCounts={isBlind ? {} : voteCounts} onViewChange={(v) => { setViewMode(v); setPeekResults(v !== 'vote') }} forceShowResult={peekResults} isVoted={isVoted} />
                 <Box px={2.5} pb={2} pt={1} sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   {!data?.closed && viewMode === 'vote' && (
                     <>
-                      {!isVoted && Object.values(voteCounts).some(v => v > 0) && (
+                      {!isVoted && Object.values(voteCounts).some(v => v > 0) && !isBlind && (
                         <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(true); setViewMode('bars') }}>
                           {t('poll.seeResults')}
                         </Button>

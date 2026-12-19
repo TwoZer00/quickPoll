@@ -1,6 +1,6 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud } from '@mui/icons-material'
-import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded } from '@mui/icons-material'
+import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,13 @@ export default function CreatePoll () {
   const [showConfirm, setShowConfirm] = useState(false)
   const [pendingData, setPendingData] = useState(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [anonymous, setAnonymous] = useState(false)
+  const [blind, setBlind] = useState(false)
+  const [selfDestruct, setSelfDestruct] = useState(false)
+  const [deleteDelay, setDeleteDelay] = useState(0)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
+  const effectiveDelayMinutes = selfDestruct ? deleteDelay * 60 : null
   const navigate = useNavigate()
   useTitle({ title: t('create.pageTitle'), description: t('create.subtitle') })
 
@@ -150,7 +157,7 @@ export default function CreatePoll () {
         ...(filledOptions[i]?.dominantColor && imageUploads[i] && { color: filledOptions[i].dominantColor })
       }))
 
-      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType }).then((id) => {
+      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes }).then((id) => {
         setRequestState(requestStateEnum.success)
         idPoll.current = id
         setShowSuccess(true)
@@ -195,6 +202,8 @@ export default function CreatePoll () {
               <ToggleButton value='word_cloud'><Cloud fontSize='small' sx={{ mr: 0.75 }} />{t('create.pollTypeWordCloud')}</ToggleButton>
             </ToggleButtonGroup>
           </Box>
+
+          <Divider />
 
           {pollType === 'multiple_choice' && (
             <>
@@ -293,6 +302,90 @@ export default function CreatePoll () {
               {t('create.createBtn')}
             </Button>
           </Box>
+
+          <Box display='flex' flexDirection='column' gap={1}>
+            <Stack direction='row' alignItems='center' gap={1}>
+              <Button
+                size='small' onClick={() => setShowAdvanced(v => !v)}
+                sx={{ color: 'text.secondary', textTransform: 'none', p: 0, '&:hover': { background: 'none', color: 'text.primary' } }}
+                disableRipple
+              >
+                <Typography variant='caption'>{showAdvanced ? '▾' : '▸'} {t('create.advancedOptions')}</Typography>
+              </Button>
+              {!showAdvanced && (
+                <Stack direction='row' alignItems='center' gap={0.25}>
+                  <Tooltip title={t('create.anonymousPoll')} placement='bottom'>
+                    <Box sx={{ display: 'flex', p: 0.5, opacity: anonymous ? 1 : 0.3 }}>
+                      <VisibilityOff sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    </Box>
+                  </Tooltip>
+                  <Tooltip title={t('create.blindPoll')} placement='bottom'>
+                    <Box sx={{ display: 'flex', p: 0.5, opacity: blind ? 1 : 0.3 }}>
+                      <LockOutlined sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    </Box>
+                  </Tooltip>
+                  <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
+                    <Box sx={{ display: 'flex', p: 0.5, opacity: selfDestruct ? 1 : 0.3 }}>
+                      <DeleteForever sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    </Box>
+                  </Tooltip>
+                </Stack>
+              )}
+            </Stack>
+            {showAdvanced && (
+              <ToggleButtonGroup
+                size='small' onChange={(_, vals) => {
+                  setAnonymous(vals.includes('anonymous'))
+                  setBlind(vals.includes('blind'))
+                  if (vals.includes('blind') && deleteDelay === 0) setDeleteDelay(1)
+                  const sd = vals.includes('selfDestruct')
+                  setSelfDestruct(sd)
+                }}
+                value={[anonymous && 'anonymous', blind && 'blind', selfDestruct && 'selfDestruct'].filter(Boolean)}
+                sx={{ width: '100%', flexWrap: 'wrap', gap: 0.75, '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', borderRadius: '6px !important', textTransform: 'none', py: 0.75, gap: 0.75, minWidth: 100 } }}
+              >
+                <Tooltip title={t('create.anonymousPoll')} placement='bottom'>
+                  <ToggleButton value='anonymous'>
+                    <VisibilityOff fontSize='small' />
+                    <Typography variant='caption'>{t('create.anonymousLabel')}</Typography>
+                  </ToggleButton>
+                </Tooltip>
+                <Tooltip title={t('create.blindPoll')} placement='bottom'>
+                  <ToggleButton value='blind'>
+                    <LockOutlined fontSize='small' />
+                    <Typography variant='caption'>{t('create.blindLabel')}</Typography>
+                  </ToggleButton>
+                </Tooltip>
+                <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
+                  <ToggleButton value='selfDestruct'>
+                    <DeleteForever fontSize='small' />
+                    <Typography variant='caption'>{t('create.selfDestructLabel')}</Typography>
+                  </ToggleButton>
+                </Tooltip>
+              </ToggleButtonGroup>
+            )}
+            {showAdvanced && selfDestruct && (
+              <Box display='flex' flexDirection='column' gap={0.75}>
+                {deleteDelay === 0 && (
+                  <Stack direction='row' alignItems='center' gap={0.5}>
+                    <WarningAmberRounded sx={{ fontSize: 14, color: 'text.disabled' }} />
+                    <Typography variant='caption' color='text.secondary'>{t('create.selfDestructOnCloseWarning')}</Typography>
+                  </Stack>
+                )}
+                <ToggleButtonGroup
+                  value={deleteDelay} exclusive size='small'
+                  onChange={(_, v) => { if (v !== null) setDeleteDelay(v) }}
+                  sx={{ '& .MuiToggleButton-root': { border: '1px solid', borderColor: 'divider', textTransform: 'none', px: 1.5, py: 0.5, fontSize: '0.75rem' } }}
+                >
+                  {DELETE_DELAY_OPTIONS.map(h => (
+                    <ToggleButton key={h} value={h} disabled={h === 0 && blind}>
+                      {h === 0 ? t('create.selfDestructOnClose') : t('create.selfDestructHours', { n: h })}
+                    </ToggleButton>
+                  ))}
+                </ToggleButtonGroup>
+              </Box>
+            )}
+          </Box>
         </Box>
       </Paper>
 
@@ -310,6 +403,13 @@ export default function CreatePoll () {
             })()}
             size='small' variant='outlined' sx={{ alignSelf: 'flex-start' }}
           />
+          {(anonymous || blind || selfDestruct) && (
+            <Stack direction='row' gap={0.75} flexWrap='wrap'>
+              {anonymous && <Chip icon={<VisibilityOff fontSize='small' />} label={t('create.anonymousLabel')} size='small' variant='outlined' />}
+              {blind && <Chip icon={<LockOutlined fontSize='small' />} label={t('create.blindLabel')} size='small' variant='outlined' />}
+              {selfDestruct && <Chip icon={<DeleteForever fontSize='small' />} label={deleteDelay === 0 ? t('create.selfDestructOnClose') : t('create.selfDestructHours', { n: deleteDelay })} size='small' variant='outlined' color='error' />}
+            </Stack>
+          )}
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle2' fontWeight={700}>{pendingData?.title}</Typography>
             {pollType === 'multiple_choice' && pendingData?.optionsData?.length > 0 && (

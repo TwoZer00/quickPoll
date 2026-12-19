@@ -8,8 +8,10 @@ async function ensureAuth () {
   return (await supabase.auth.getUser()).data.user
 }
 
-async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice' }) {
+async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null }) {
   title = title.trim()
+
+  if (blind && deleteDelayMinutes === 0) throw CError.fromCode(17, 'Blind poll requires a delete delay')
 
   if (pollType === 'multiple_choice') {
     options = options
@@ -21,7 +23,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
     const user = await ensureAuth()
     const { data: poll, error: pollError } = await supabase
       .from('polls')
-      .insert({ title, author_id: user.id, duration_minutes: durationMinutes, poll_type: pollType })
+      .insert({ title, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
       .select('id')
       .single()
     if (pollError) throw CError.fromError(pollError)
@@ -40,7 +42,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
     const user = await ensureAuth()
     const { data: poll, error: pollError } = await supabase
       .from('polls')
-      .insert({ title, author_id: user.id, duration_minutes: durationMinutes, poll_type: pollType })
+      .insert({ title, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
       .select('id')
       .single()
     if (pollError) throw CError.fromError(pollError)
@@ -54,11 +56,11 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, created_at, closed_at, author_id, duration_minutes, poll_type')
+    .select('id, title, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null }
+  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null, blind: data.blind ?? false, deleteDelayMinutes: data.delete_delay_minutes ?? null }
   return poll
 }
 

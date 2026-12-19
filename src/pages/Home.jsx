@@ -1,6 +1,6 @@
 import { Box, Button, Divider, Stack, Typography } from '@mui/material'
 import { Link, useParams } from 'react-router-dom'
-import { Add, BoltRounded, ShareRounded, BarChartRounded } from '@mui/icons-material'
+import { Add, BoltRounded, BarChartRounded, EmojiEventsRounded } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import useTitle from '../hook/useTitle'
 import PageWrapper from '../components/PageWrapper'
@@ -12,9 +12,9 @@ export default function Home () {
   useTitle({ title: t('home.title'), description: t('home.subtitle') })
 
   const features = [
-    { icon: <BoltRounded />, label: t('home.features.instant.label'), desc: t('home.features.instant.desc') },
-    { icon: <ShareRounded />, label: t('home.features.sharing.label'), desc: t('home.features.sharing.desc') },
-    { icon: <BarChartRounded />, label: t('home.features.results.label'), desc: t('home.features.results.desc') }
+    { icon: <BoltRounded />, label: t('home.features.anonymous.label'), desc: t('home.features.anonymous.desc') },
+    { icon: <BarChartRounded />, label: t('home.features.blind.label'), desc: t('home.features.blind.desc') },
+    { icon: <EmojiEventsRounded />, label: t('home.features.selfDestruct.label'), desc: t('home.features.selfDestruct.desc') }
   ]
 
   return (

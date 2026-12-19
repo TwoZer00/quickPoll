@@ -172,11 +172,13 @@ function PresentMultipleChoice ({ data, id }) {
         </Stack>
       </Stack>
       <Box ref={chartRef} sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {total === 0
-          ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
-          : viewMode === 'bars'
-            ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} scale={scale} /></Box>
-            : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />}
+        {data.blind && !closed
+          ? <Typography variant='h6' color='text.disabled'>{t('poll.blindActive')}</Typography>
+          : total === 0
+            ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
+            : viewMode === 'bars'
+              ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} scale={scale} /></Box>
+              : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />}
       </Box>
     </Box>
   )

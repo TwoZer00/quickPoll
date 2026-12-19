@@ -11,13 +11,13 @@ export default {
     installPrompt: 'Install QuickPoll for quick access'
   },
   home: {
-    title: 'Quick and easy polls',
-    subtitle: 'Create polls in seconds, share a link, and watch votes come in live.',
+    title: 'Instant polls, real results',
+    subtitle: 'No account, no paywall. Create a poll in seconds and share it with anyone.',
     createBtn: 'Create a Poll',
     features: {
-      instant: { label: 'Instant creation', desc: 'No sign-up needed' },
-      sharing: { label: 'Easy sharing', desc: 'One link to share' },
-      results: { label: 'Real-time results', desc: 'Watch votes live' }
+      anonymous: { label: 'No account needed', desc: 'Free forever, no sign-up' },
+      blind: { label: 'Live results', desc: 'Watch votes come in real time' },
+      selfDestruct: { label: 'Everything included', desc: 'QR, embed, CSV — all free' }
     }
   },
   create: {
@@ -41,6 +41,16 @@ export default {
     pollTypeMultiple: 'Multiple choice',
     pollTypeWordCloud: 'Word cloud',
     wordCloudHint: 'Participants will type a word or short phrase. Results appear as a word cloud.',
+    advancedOptions: 'Advanced options',
+    anonymousLabel: 'Anonymous',
+    anonymousPoll: 'No owner — cannot be closed early by anyone',
+    blindLabel: 'Blind',
+    blindPoll: 'Results hidden until the poll closes',
+    selfDestructLabel: 'Self-destruct',
+    selfDestructDesc: 'Poll and all data are permanently deleted after closing',
+    selfDestructOnClose: 'On close',
+    selfDestructHours: '{{n}}h after',
+    selfDestructOnCloseWarning: 'Poll data will be deleted immediately on close — results won’t be visible afterwards.',
     createBtn: 'Create Poll',
     confirmTitle: 'Publish poll?',
     confirmBody: 'Once published it cannot be edited.',
@@ -79,6 +89,11 @@ export default {
     seeResults: 'See results',
     backToVote: 'Back to vote',
     ctaBtn: 'Create your own poll',
+    deletingSoon: 'Deleting soon',
+    deletingAt: 'Deletes at {{time}}',
+    blindActive: 'Results hidden — will be revealed when the poll closes',
+    blindLabel: 'Blind',
+    selfDestructLabel: 'Self-destruct',
     noVotesYet: 'No votes yet',
     wordCloudPlaceholder: 'Type a word or short phrase…',
     wordCloudViewCloud: 'Cloud',

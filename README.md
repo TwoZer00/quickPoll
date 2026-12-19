@@ -45,6 +45,7 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 - 🖼️ Embeddable widget — no watermark, supports `?theme=light|dark|auto`
 - 🖥️ Presentation mode — fullscreen view for live events (`/present/:id`)
 - 🌐 Dynamic OG tags for rich link previews
+- 🔔 Webhooks — POST notification with results when a poll closes
 
 ### UX
 - 📱 Responsive Material UI design
@@ -278,11 +279,17 @@ SELECT cron.schedule(
 - [x] Anonymous polls — no owner, cannot be closed early
 - [x] Blind polls — results hidden until poll closes
 - [x] Self-destruct — automatic data deletion with configurable delay
+- [x] Webhooks — POST notification with results when a poll closes (see [docs/webhooks.md](docs/webhooks.md))
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
 - [ ] Public REST API — separate repo, Hono + Cloudflare Workers
-- [ ] Webhooks — notify external systems when a poll closes
 - [ ] Slack / Discord bot
 - [ ] Organizations — private polls for teams
+
+## Webhooks
+
+QuickPoll can POST results to an external URL when a poll closes. Configured per poll at creation time — no account required.
+
+See [docs/webhooks.md](docs/webhooks.md) for the full reference including payload format, request verification, and infrastructure details.
 
 ## Public API
 

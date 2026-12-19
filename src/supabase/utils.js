@@ -161,6 +161,16 @@ async function setWordResponse ({ pollId, response }) {
   }
 }
 
+async function registerWebhook ({ pollId, url }) {
+  const { data, error } = await supabase
+    .from('webhooks')
+    .insert({ poll_id: pollId, url })
+    .select('secret')
+    .single()
+  if (error) throw CError.fromError(error)
+  return data.secret
+}
+
 const requestStateEnum = {
   none: 'none',
   pending: 'pending',
@@ -168,4 +178,4 @@ const requestStateEnum = {
   error: 'error'
 }
 
-export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, closePoll, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, closePoll, registerWebhook, requestStateEnum }

@@ -1,15 +1,16 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded } from '@mui/icons-material'
+import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded, ContentCopy, Webhook } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createPoll, requestStateEnum } from '../supabase/utils'
+import { createPoll, registerWebhook, requestStateEnum } from '../supabase/utils'
 import { uploadImage } from '../utils/cloudinary'
 import { getDominantColor } from '../utils/color'
 import useTitle from '../hook/useTitle'
 import PageWrapper from '../components/PageWrapper'
 import { POLL_DURATION_OPTIONS } from '../const/Const'
+import { saveLastPoll } from '../utils/storage'
 import { track } from '../utils/analytics'
 import dayjs from 'dayjs'
 
@@ -32,12 +33,19 @@ export default function CreatePoll () {
   const [selfDestruct, setSelfDestruct] = useState(false)
   const [deleteDelay, setDeleteDelay] = useState(0)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [webhookUrl, setWebhookUrl] = useState('')
+  const [webhookUrlError, setWebhookUrlError] = useState('')
+  const [webhookSecret, setWebhookSecret] = useState('')
   const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
   const effectiveDelayMinutes = selfDestruct ? deleteDelay * 60 : null
   const navigate = useNavigate()
   useTitle({ title: t('create.pageTitle'), description: t('create.subtitle') })
 
   const optionsRef = useRef()
+  const anonymousRef = useRef()
+  const blindRef = useRef()
+  const selfDestructRef = useRef()
+  const webhookRef = useRef()
   const MAX_OPTIONS = 20
 
   const handleAddOption = () => setOptions(prev => prev.length >= MAX_OPTIONS ? prev : [...prev, { index: prev[prev.length - 1].index + 1 }])
@@ -116,6 +124,11 @@ export default function CreatePoll () {
     const formData = new FormData(e.target)
     const title = formData.get('title').trim()
 
+    if (webhookUrl && !webhookUrl.startsWith('https://')) {
+      setWebhookUrlError(t('create.errors.webhookInvalid'))
+      return
+    }
+
     if (pollType === 'word_cloud') {
       if (title.length < 3) { setTitleError(t('create.errors.titleMin')); return }
       if (title.length > 200) { setTitleError(t('create.errors.titleMax')); return }
@@ -157,7 +170,14 @@ export default function CreatePoll () {
         ...(filledOptions[i]?.dominantColor && imageUploads[i] && { color: filledOptions[i].dominantColor })
       }))
 
-      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes }).then((id) => {
+      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes }).then(async (id) => {
+        if (webhookUrl) {
+          try {
+            const secret = await registerWebhook({ pollId: id, url: webhookUrl })
+            setWebhookSecret(secret)
+            saveLastPoll({ id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes: duration, hasWebhook: true })
+          } catch (_) { /* non-blocking */ }
+        }
         setRequestState(requestStateEnum.success)
         idPoll.current = id
         setShowSuccess(true)
@@ -315,18 +335,23 @@ export default function CreatePoll () {
               {!showAdvanced && (
                 <Stack direction='row' alignItems='center' gap={0.25}>
                   <Tooltip title={t('create.anonymousPoll')} placement='bottom'>
-                    <Box sx={{ display: 'flex', p: 0.5, opacity: anonymous ? 1 : 0.3 }}>
+                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => anonymousRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: anonymous ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
                       <VisibilityOff sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                   <Tooltip title={t('create.blindPoll')} placement='bottom'>
-                    <Box sx={{ display: 'flex', p: 0.5, opacity: blind ? 1 : 0.3 }}>
+                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => blindRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: blind ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
                       <LockOutlined sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                   <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
-                    <Box sx={{ display: 'flex', p: 0.5, opacity: selfDestruct ? 1 : 0.3 }}>
+                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => selfDestructRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: selfDestruct ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
                       <DeleteForever sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    </Box>
+                  </Tooltip>
+                  <Tooltip title={t('create.webhookLabel')} placement='bottom'>
+                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => webhookRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: webhookUrl ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
+                      <Webhook sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                 </Stack>
@@ -345,19 +370,19 @@ export default function CreatePoll () {
                 sx={{ width: '100%', flexWrap: 'wrap', gap: 0.75, '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', borderRadius: '6px !important', textTransform: 'none', py: 0.75, gap: 0.75, minWidth: 100 } }}
               >
                 <Tooltip title={t('create.anonymousPoll')} placement='bottom'>
-                  <ToggleButton value='anonymous'>
+                  <ToggleButton value='anonymous' ref={anonymousRef}>
                     <VisibilityOff fontSize='small' />
                     <Typography variant='caption'>{t('create.anonymousLabel')}</Typography>
                   </ToggleButton>
                 </Tooltip>
                 <Tooltip title={t('create.blindPoll')} placement='bottom'>
-                  <ToggleButton value='blind'>
+                  <ToggleButton value='blind' ref={blindRef}>
                     <LockOutlined fontSize='small' />
                     <Typography variant='caption'>{t('create.blindLabel')}</Typography>
                   </ToggleButton>
                 </Tooltip>
                 <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
-                  <ToggleButton value='selfDestruct'>
+                  <ToggleButton value='selfDestruct' ref={selfDestructRef}>
                     <DeleteForever fontSize='small' />
                     <Typography variant='caption'>{t('create.selfDestructLabel')}</Typography>
                   </ToggleButton>
@@ -385,6 +410,23 @@ export default function CreatePoll () {
                 </ToggleButtonGroup>
               </Box>
             )}
+            {showAdvanced && !anonymous && (
+              <TextField
+                inputRef={webhookRef}
+                size='small' fullWidth
+                label={t('create.webhookLabel')}
+                placeholder={t('create.webhookPlaceholder')}
+                helperText={webhookUrlError || t('create.webhookHint')}
+                error={!!webhookUrlError}
+                value={webhookUrl}
+                onChange={e => { setWebhookUrl(e.target.value); setWebhookUrlError('') }}
+                onBlur={() => {
+                  if (webhookUrl && !webhookUrl.startsWith('https://')) {
+                    setWebhookUrlError(t('create.errors.webhookInvalid'))
+                  }
+                }}
+              />
+            )}
           </Box>
         </Box>
       </Paper>
@@ -403,11 +445,12 @@ export default function CreatePoll () {
             })()}
             size='small' variant='outlined' sx={{ alignSelf: 'flex-start' }}
           />
-          {(anonymous || blind || selfDestruct) && (
+          {(anonymous || blind || selfDestruct || webhookUrl) && (
             <Stack direction='row' gap={0.75} flexWrap='wrap'>
               {anonymous && <Chip icon={<VisibilityOff fontSize='small' />} label={t('create.anonymousLabel')} size='small' variant='outlined' />}
               {blind && <Chip icon={<LockOutlined fontSize='small' />} label={t('create.blindLabel')} size='small' variant='outlined' />}
               {selfDestruct && <Chip icon={<DeleteForever fontSize='small' />} label={deleteDelay === 0 ? t('create.selfDestructOnClose') : t('create.selfDestructHours', { n: deleteDelay })} size='small' variant='outlined' color='error' />}
+              {webhookUrl && <Chip icon={<Webhook fontSize='small' />} label='Webhook' size='small' variant='outlined' />}
             </Stack>
           )}
           <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -457,8 +500,23 @@ export default function CreatePoll () {
 
       <Dialog open={showSuccess} onClose={() => setShowSuccess(false)}>
         <DialogTitle fontWeight={700}>{t('create.successTitle')}</DialogTitle>
-        <DialogContent>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography>{t('create.successBody')}</Typography>
+          {webhookSecret && (
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Typography variant='caption' color='text.secondary'>{t('create.webhookSecretTitle')}</Typography>
+              {[{ label: 'URL', value: webhookUrl }, { label: 'Secret', value: webhookSecret }].map(({ label, value }) => (
+                <Stack key={label} direction='row' alignItems='center' gap={1}>
+                  <Typography variant='caption' color='text.secondary' sx={{ minWidth: 40 }}>{label}</Typography>
+                  <Typography variant='caption' sx={{ flex: 1, fontFamily: 'monospace', wordBreak: 'break-all', bgcolor: 'action.hover', px: 1, py: 0.5, borderRadius: 0.5 }}>{value}</Typography>
+                  <IconButton size='small' onClick={() => { navigator.clipboard.writeText(value); setMessage({ message: t('create.webhookSecretCopied'), severity: 'success' }) }}>
+                    <ContentCopy sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Stack>
+              ))}
+              <Typography variant='caption' color='text.secondary'>{t('create.webhookSecretHint')}</Typography>
+            </Box>
+          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setShowSuccess(false)}>{t('create.close')}</Button>

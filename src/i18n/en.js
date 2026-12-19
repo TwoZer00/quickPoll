@@ -51,6 +51,12 @@ export default {
     selfDestructOnClose: 'On close',
     selfDestructHours: '{{n}}h after',
     selfDestructOnCloseWarning: 'Poll data will be deleted immediately on close — results won’t be visible afterwards.',
+    webhookLabel: 'Webhook URL (optional)',
+    webhookHint: 'Receives a POST with results when the poll closes.',
+    webhookPlaceholder: 'https://hooks.zapier.com/...',
+    webhookSecretCopied: 'Copied to clipboard',
+    webhookSecretTitle: 'Webhook registered — save these credentials',
+    webhookSecretHint: 'The secret is shown only once. Use it to verify incoming requests.',
     createBtn: 'Create Poll',
     confirmTitle: 'Publish poll?',
     confirmBody: 'Once published it cannot be edited.',
@@ -73,7 +79,8 @@ export default {
       fixErrors: 'Please fix the errors above',
       imageType: 'Only image files are allowed',
       imageSize: 'Image must be under 5MB',
-      createFailed: 'Failed to create poll'
+      createFailed: 'Failed to create poll',
+      webhookInvalid: 'Enter a valid https:// URL'
     }
   },
   poll: {

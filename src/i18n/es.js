@@ -51,6 +51,12 @@ export default {
     selfDestructOnClose: 'Al cerrar',
     selfDestructHours: '{{n}}h después',
     selfDestructOnCloseWarning: 'Los datos se borrarán inmediatamente al cerrar — los resultados no serán visibles después.',
+    webhookLabel: 'URL de Webhook (opcional)',
+    webhookHint: 'Recibe un POST con los resultados cuando la encuesta cierra.',
+    webhookPlaceholder: 'https://hooks.zapier.com/...',
+    webhookSecretCopied: 'Copiado al portapapeles',
+    webhookSecretTitle: 'Webhook registrado — guarda estas credenciales',
+    webhookSecretHint: 'El secreto se muestra solo una vez. Úsalo para verificar los requests entrantes.',
     createBtn: 'Crear encuesta',
     confirmTitle: '¿Publicar encuesta?',
     confirmBody: 'Una vez publicada no se puede editar.',
@@ -73,7 +79,8 @@ export default {
       fixErrors: 'Por favor corrige los errores',
       imageType: 'Solo se permiten archivos de imagen',
       imageSize: 'La imagen debe pesar menos de 5MB',
-      createFailed: 'Error al crear la encuesta'
+      createFailed: 'Error al crear la encuesta',
+      webhookInvalid: 'Ingresa una URL https:// válida'
     }
   },
   poll: {

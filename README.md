@@ -291,6 +291,8 @@ QuickPoll can POST results to an external URL when a poll closes. Configured per
 
 See [docs/webhooks.md](docs/webhooks.md) for the full reference including payload format, request verification, and infrastructure details.
 
+Works out of the box with [Zapier and Make](docs/zapier-make.md) — no extra configuration needed.
+
 ## Public API
 
 The QuickPoll public API lives in a separate repository built with [Hono](https://hono.dev/) on [Cloudflare Workers](https://workers.cloudflare.com/), backed by the same Supabase instance.

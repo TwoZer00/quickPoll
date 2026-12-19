@@ -118,3 +118,7 @@ Check cron job status:
 ```sql
 SELECT jobname, schedule, active FROM cron.job;
 ```
+
+## Integrations
+
+See [zapier-make.md](zapier-make.md) for step-by-step guides on connecting QuickPoll webhooks to Zapier and Make.

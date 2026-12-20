@@ -213,7 +213,7 @@ export default function CreatePoll () {
     <PageWrapper>
       <Paper elevation={0} variant='outlined' sx={{ width: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <LinearProgress variant='indeterminate' sx={{ visibility: requestState === requestStateEnum.pending ? 'visible' : 'hidden' }} />
-        <Box component='form' display='flex' flexDirection='column' gap={2.5} p={3} onSubmit={handleSubmit} sx={{ overflow: 'hidden', flex: 1 }}>
+        <Box component='form' display='flex' flexDirection='column' gap={2.5} p={3} onSubmit={handleSubmit} sx={{ overflowY: 'auto', flex: 1 }}>
           <Box>
             <Typography variant='h5' fontWeight={700}>{t('create.title')}</Typography>
             <Typography variant='body2' color='text.secondary'>{t('create.subtitle')}</Typography>
@@ -271,18 +271,7 @@ export default function CreatePoll () {
           {pollType === 'multiple_choice' && (
             <>
               <Box
-                ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{
-                  flex: 1,
-                  minHeight: 0,
-                  py: 1,
-                  overflowY: 'auto',
-                  pr: 0.5,
-                  scrollbarWidth: 'thin',
-                  scrollbarColor: (theme) => `${theme.palette.divider} transparent`,
-                  '&::-webkit-scrollbar': { width: 4 },
-                  '&::-webkit-scrollbar-track': { background: 'transparent' },
-                  '&::-webkit-scrollbar-thumb': { borderRadius: 4, backgroundColor: 'divider' }
-                }}
+                ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{ py: 1 }}
               >
                 {options.map(item => (
                   <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
@@ -534,6 +523,9 @@ export default function CreatePoll () {
                 </ToggleButtonGroup>
               </Box>
             )}
+            {showAdvanced && anonymous && (
+              <Typography variant='caption' color='text.secondary'>{t('create.webhookDisabledAnonymous')}</Typography>
+            )}
             {showAdvanced && !anonymous && (
               <TextField
                 inputRef={webhookRef}
@@ -541,6 +533,7 @@ export default function CreatePoll () {
                 label={t('create.webhookLabel')}
                 placeholder={t('create.webhookPlaceholder')}
                 helperText={webhookUrlError || t('create.webhookHint')}
+                FormHelperTextProps={{ sx: { mx: 0 } }}
                 error={!!webhookUrlError}
                 value={webhookUrl}
                 onChange={e => { setWebhookUrl(e.target.value); setWebhookUrlError('') }}

@@ -8,83 +8,70 @@ async function ensureAuth () {
   return (await supabase.auth.getUser()).data.user
 }
 
+async function insertPoll (fields) {
+  const user = await ensureAuth()
+  const { data: poll, error } = await supabase
+    .from('polls')
+    .insert({ ...fields, author_id: fields.anonymous ? null : user.id })
+    .select('id')
+    .single()
+  if (error) throw CError.fromError(error)
+  return poll.id
+}
+
+async function insertOptions (pollId, opts) {
+  const { error } = await supabase
+    .from('options')
+    .insert(opts.map(o => ({ poll_id: pollId, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null, is_correct: o.is_correct || false })))
+  if (error) throw CError.fromError(error)
+}
+
+function dedupeOptions (options) {
+  return [...new Map(
+    options.filter(o => o.title.trim().length > 0)
+      .map(o => ({ ...o, title: o.title.trim() }))
+      .map(o => [o.title.toLowerCase(), o])
+  ).values()]
+}
+
 async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null, description = null }) {
   title = title.trim()
-
+  if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid poll data')
   if (blind && deleteDelayMinutes === 0) throw CError.fromCode(17, 'Blind poll requires a delete delay')
 
+  const base = { title, description: description || null, anonymous, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes }
+
   if (pollType === 'multiple_choice' || pollType === 'quiz') {
-    options = options
-      .filter(o => o.title.trim().length > 0)
-      .map(o => ({ ...o, title: o.title.trim() }))
-    const unique = [...new Map(options.map(o => [o.title.toLowerCase(), o])).values()]
-    if (title.length < 3 || title.length > 200 || unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
+    const unique = dedupeOptions(options)
+    if (unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
     if (pollType === 'quiz' && !unique.some(o => o.is_correct)) throw CError.fromCode(17, 'Quiz requires a correct answer')
-
-    const user = await ensureAuth()
-    const { data: poll, error: pollError } = await supabase
-      .from('polls')
-      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
-      .select('id')
-      .single()
-    if (pollError) throw CError.fromError(pollError)
-
-    const { error: optError } = await supabase
-      .from('options')
-      .insert(unique.map(o => ({ poll_id: poll.id, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null, is_correct: o.is_correct || false })))
-    if (optError) throw CError.fromError(optError)
-
-    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
-    return poll.id
+    const pollId = await insertPoll(base)
+    await insertOptions(pollId, unique)
+    saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return pollId
   }
 
   if (pollType === 'word_cloud') {
-    if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid poll data')
-    const user = await ensureAuth()
-    const { data: poll, error: pollError } = await supabase
-      .from('polls')
-      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
-      .select('id')
-      .single()
-    if (pollError) throw CError.fromError(pollError)
-    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
-    return poll.id
+    const pollId = await insertPoll(base)
+    saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return pollId
   }
 
   if (pollType === 'rating') {
     const scale = options?.ratingScale ?? 5
-    if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid poll data')
     if (![5, 10].includes(scale)) throw CError.fromCode(17, 'Invalid rating scale')
-    const user = await ensureAuth()
-    const { data: poll, error: pollError } = await supabase
-      .from('polls')
-      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes, rating_scale: scale })
-      .select('id')
-      .single()
-    if (pollError) throw CError.fromError(pollError)
-    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
-    return poll.id
+    const pollId = await insertPoll({ ...base, rating_scale: scale })
+    saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return pollId
   }
 
   if (pollType === 'ranking') {
-    options = options
-      .filter(o => o.title.trim().length > 0)
-      .map(o => ({ ...o, title: o.title.trim() }))
-    const unique = [...new Map(options.map(o => [o.title.toLowerCase(), o])).values()]
-    if (title.length < 3 || title.length > 200 || unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
-    const user = await ensureAuth()
-    const { data: poll, error: pollError } = await supabase
-      .from('polls')
-      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
-      .select('id')
-      .single()
-    if (pollError) throw CError.fromError(pollError)
-    const { error: optError } = await supabase
-      .from('options')
-      .insert(unique.map(o => ({ poll_id: poll.id, title: o.title, image: o.image || null, image_public_id: o.image_public_id || null, color: o.color || null })))
-    if (optError) throw CError.fromError(optError)
-    saveLastPoll({ id: poll.id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
-    return poll.id
+    const unique = dedupeOptions(options)
+    if (unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
+    const pollId = await insertPoll(base)
+    await insertOptions(pollId, unique)
+    saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
+    return pollId
   }
 
   throw CError.fromCode(17, 'Invalid poll type')

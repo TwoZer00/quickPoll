@@ -1,6 +1,6 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded, ContentCopy, Webhook } from '@mui/icons-material'
-import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded, ContentCopy, Webhook, CalendarMonth } from '@mui/icons-material'
+import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +36,22 @@ export default function CreatePoll () {
   const [webhookUrl, setWebhookUrl] = useState('')
   const [webhookUrlError, setWebhookUrlError] = useState('')
   const [webhookSecret, setWebhookSecret] = useState('')
+  const [description, setDescription] = useState('')
+  const [showDescription, setShowDescription] = useState(false)
+  const [calendarAnchor, setCalendarAnchor] = useState(null)
+  const [selectedDay, setSelectedDay] = useState(null)
+  const isCustomDuration = !POLL_DURATION_OPTIONS.includes(duration)
+
+  const HOUR_OPTIONS = [8, 12, 18, 23]
+  const DAY_OPTIONS = Array.from({ length: 7 }, (_, i) => dayjs().add(i, 'day').startOf('day'))
+
+  const handleDaySelect = (day) => setSelectedDay(day)
+
+  const handleHourSelect = (hour) => {
+    const target = selectedDay.hour(hour).minute(0)
+    const mins = target.diff(dayjs(), 'minute')
+    if (mins > 0) { setDuration(mins); setCalendarAnchor(null); setSelectedDay(null) }
+  }
   const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
   const effectiveDelayMinutes = selfDestruct ? deleteDelay * 60 : null
   const navigate = useNavigate()
@@ -170,7 +186,7 @@ export default function CreatePoll () {
         ...(filledOptions[i]?.dominantColor && imageUploads[i] && { color: filledOptions[i].dominantColor })
       }))
 
-      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes }).then(async (id) => {
+      createPoll({ title, options: optionsWithImages, durationMinutes: duration, pollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes, description: description.trim() || null }).then(async (id) => {
         if (webhookUrl) {
           try {
             const secret = await registerWebhook({ pollId: id, url: webhookUrl })
@@ -209,6 +225,33 @@ export default function CreatePoll () {
             inputProps={{ maxLength: 200 }}
             onChange={() => titleError && setTitleError('')}
           />
+
+          {!showDescription
+            ? (
+              <Button
+                size='small' disableRipple
+                onClick={() => setShowDescription(true)}
+                sx={{ alignSelf: 'flex-start', color: 'text.disabled', textTransform: 'none', p: 0, '&:hover': { background: 'none', color: 'text.secondary' } }}
+              >
+                <Typography variant='caption'>+ {t('create.addDescription')}</Typography>
+              </Button>
+              )
+            : (
+              <Box sx={{ position: 'relative' }}>
+                <TextField
+                  variant='outlined' label={t('create.descriptionLabel')} fullWidth multiline rows={2}
+                  value={description} onChange={e => setDescription(e.target.value)}
+                  inputProps={{ maxLength: 500 }}
+                  autoFocus
+                />
+                <IconButton
+                  size='small' onClick={() => { setShowDescription(false); setDescription('') }}
+                  sx={{ position: 'absolute', top: 6, right: 6 }}
+                >
+                  <Close fontSize='small' />
+                </IconButton>
+              </Box>
+              )}
 
           <Divider />
 
@@ -304,19 +347,100 @@ export default function CreatePoll () {
           <Box display='flex' flexDirection='column' gap={1.5}>
             <Box display='flex' flexDirection='column' gap={0.75}>
               <Typography variant='caption' color='text.secondary'>{t('create.durationLabel')}</Typography>
-              <ToggleButtonGroup
-                value={duration} exclusive onChange={(_, v) => v && setDuration(v)} size='small'
-                sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, transition: 'all 0.2s ease' } }}
+              <Stack direction='row' gap={0.75}>
+                <ToggleButtonGroup
+                  value={isCustomDuration ? null : duration} exclusive onChange={(_, v) => v && setDuration(v)} size='small'
+                  sx={{ flex: 1, '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, transition: 'all 0.2s ease' } }}
+                >
+                  {POLL_DURATION_OPTIONS.map(min => {
+                    const opt = t(`create.durationOptions.${min}`, { returnObjects: true })
+                    return (
+                      <ToggleButton key={min} value={min}>
+                        {opt.label} · {opt.time}
+                      </ToggleButton>
+                    )
+                  })}
+                </ToggleButtonGroup>
+                <Tooltip title={t('create.customDuration')}>
+                  <ToggleButton
+                    value='custom' selected={isCustomDuration} size='small'
+                    onClick={(e) => { setCalendarAnchor(e.currentTarget); setSelectedDay(null) }}
+                    sx={{ border: '1px solid', borderColor: 'divider', px: 1.5, gap: 0.5, textTransform: 'none', whiteSpace: 'nowrap' }}
+                  >
+                    <CalendarMonth fontSize='small' />
+                    {isCustomDuration && (
+                      <Typography variant='caption' fontWeight={500}>
+                        {dayjs().add(duration, 'minute').format('MMM D, HH:mm')}
+                      </Typography>
+                    )}
+                  </ToggleButton>
+                </Tooltip>
+              </Stack>
+              <Popover
+                open={Boolean(calendarAnchor)} anchorEl={calendarAnchor}
+                onClose={() => { setCalendarAnchor(null); setSelectedDay(null) }}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
               >
-                {POLL_DURATION_OPTIONS.map(min => {
-                  const opt = t(`create.durationOptions.${min}`, { returnObjects: true })
-                  return (
-                    <ToggleButton key={min} value={min}>
-                      {opt.label} · {opt.time}
-                    </ToggleButton>
-                  )
-                })}
-              </ToggleButtonGroup>
+                <Box p={2} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 260 }}>
+                  <Typography variant='caption' color='text.secondary'>{t('create.customDuration')}</Typography>
+                  <Box sx={{ display: 'flex', gap: 0.75, overflowX: 'auto', pb: 0.5 }}>
+                    {DAY_OPTIONS.map(day => (
+                      <Box
+                        key={day.valueOf()} onClick={() => handleDaySelect(day)}
+                        sx={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minWidth: 48,
+                          py: 1,
+                          px: 0.5,
+                          borderRadius: 2,
+                          cursor: 'pointer',
+                          border: '1px solid',
+                          borderColor: selectedDay?.isSame(day, 'day') ? 'primary.main' : 'divider',
+                          bgcolor: selectedDay?.isSame(day, 'day') ? 'primary.main' : 'transparent',
+                          color: selectedDay?.isSame(day, 'day') ? 'primary.contrastText' : 'text.primary',
+                          transition: 'all 0.15s ease',
+                          '&:hover': { borderColor: 'primary.main', bgcolor: selectedDay?.isSame(day, 'day') ? 'primary.dark' : 'action.hover' }
+                        }}
+                      >
+                        <Typography variant='caption' sx={{ opacity: 0.75, fontSize: '0.65rem', textTransform: 'uppercase' }}>{day.format('ddd')}</Typography>
+                        <Typography variant='body2' fontWeight={600}>{day.format('D')}</Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                  {selectedDay && (
+                    <>
+                      <Divider />
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.75 }}>
+                        {HOUR_OPTIONS.map(h => {
+                          const target = selectedDay.hour(h).minute(0)
+                          const isPast = target.diff(dayjs(), 'minute') <= 0
+                          return (
+                            <Box
+                              key={h} onClick={() => !isPast && handleHourSelect(h)}
+                              sx={{
+                                py: 1,
+                                borderRadius: 2,
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                textAlign: 'center',
+                                cursor: isPast ? 'not-allowed' : 'pointer',
+                                opacity: isPast ? 0.3 : 1,
+                                '&:hover': !isPast ? { borderColor: 'primary.main', bgcolor: 'action.hover' } : {}
+                              }}
+                            >
+                              <Typography variant='caption' fontWeight={500}>{target.format('HH:mm')}</Typography>
+                            </Box>
+                          )
+                        })}
+                      </Box>
+                    </>
+                  )}
+                </Box>
+              </Popover>
             </Box>
             <Button type='submit' variant='contained' color='primary' size='large' fullWidth disabled={requestState === requestStateEnum.pending}>
               {t('create.createBtn')}
@@ -441,7 +565,10 @@ export default function CreatePoll () {
               const closeTime = dayjs().add(duration, 'minute')
               const isToday = closeTime.isSame(dayjs(), 'day')
               const formatted = isToday ? closeTime.format('HH:mm') : closeTime.format('MMM D, HH:mm')
-              return t('create.confirmDuration', { label: t(`create.durationOptions.${duration}.label`), time: t(`create.durationOptions.${duration}.time`), closeTime: formatted })
+              const fixedOpt = POLL_DURATION_OPTIONS.includes(duration) ? t(`create.durationOptions.${duration}`, { returnObjects: true }) : null
+              return fixedOpt
+                ? t('create.confirmDuration', { label: fixedOpt.label, time: fixedOpt.time, closeTime: formatted })
+                : t('create.customDurationUntil', { date: formatted })
             })()}
             size='small' variant='outlined' sx={{ alignSelf: 'flex-start' }}
           />

@@ -34,8 +34,7 @@ export default {
     durationOptions: {
       15: { label: 'Rápida', time: '15m' },
       30: { label: 'Normal', time: '30m' },
-      60: { label: 'Larga', time: '1h' },
-      1440: { label: 'Día', time: '24h' }
+      60: { label: 'Larga', time: '1h' }
     },
     pollTypeLabel: 'Tipo de encuesta',
     pollTypeMultiple: 'Opción múltiple',
@@ -51,8 +50,10 @@ export default {
     selfDestructOnClose: 'Al cerrar',
     selfDestructHours: '{{n}}h después',
     selfDestructOnCloseWarning: 'Los datos se borrarán inmediatamente al cerrar — los resultados no serán visibles después.',
-    webhookLabel: 'URL de Webhook (opcional)',
-    webhookHint: 'Recibe un POST con los resultados cuando la encuesta cierra.',
+    customDuration: 'Personalizada',
+    customDurationUntil: 'Hasta el {{date}}',
+    descriptionLabel: 'Descripción (opcional)',
+    addDescription: 'Agregar descripción',
     webhookPlaceholder: 'https://hooks.zapier.com/...',
     webhookSecretCopied: 'Copiado al portapapeles',
     webhookSecretTitle: 'Webhook registrado — guarda estas credenciales',
@@ -110,7 +111,12 @@ export default {
     closePoll: 'Cerrar encuesta',
     closedByAuthor: 'Encuesta cerrada',
     closeConfirmTitle: '¿Cerrar encuesta?',
-    closeConfirmBody: 'Esto detendrá la votación inmediatamente. Esta acción no se puede deshacer.'
+    closeConfirmBody: 'Esto detendrá la votación inmediatamente. Esta acción no se puede deshacer.',
+    extendPoll: 'Extender encuesta',
+    extendConfirmTitle: '¿Extender encuesta?',
+    extendConfirmBody: 'Agrega más tiempo para mantener la votación abierta.',
+    showMore: 'Ver más',
+    showLess: 'Ver menos'
   },
   share: {
     copyLink: 'Copiar enlace',

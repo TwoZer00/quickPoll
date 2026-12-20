@@ -9,6 +9,7 @@ import useTitle from '../hook/useTitle'
 import OptionsList, { useVoteCounts } from '../components/poll/OptionsList'
 import TimeRemain from '../components/poll/TimeRemain'
 import WordCloudView from '../components/charts/WordCloudView'
+import CollapsibleDescription from '../components/CollapsibleDescription'
 import { OpenInNew } from '@mui/icons-material'
 import { track } from '../utils/analytics'
 import { supabase } from '../supabase/init'
@@ -76,6 +77,7 @@ function EmbedWordCloud ({ data, id }) {
             {data?.title
               ? <Typography variant='h6' component='h1' fontWeight={700} sx={{ wordBreak: 'break-word' }}>{data.title}</Typography>
               : <Skeleton variant='text' height={28} width='60%' />}
+            {data?.description && <CollapsibleDescription text={data.description} />}
             <MuiLink href={pollUrl} target='_blank' rel='noreferrer' underline='none' flexShrink={0}>
               <Button size='small' endIcon={<OpenInNew fontSize='small' />} sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
                 QuickPoll

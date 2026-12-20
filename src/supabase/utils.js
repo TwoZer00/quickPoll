@@ -8,7 +8,7 @@ async function ensureAuth () {
   return (await supabase.auth.getUser()).data.user
 }
 
-async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null }) {
+async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null, description = null }) {
   title = title.trim()
 
   if (blind && deleteDelayMinutes === 0) throw CError.fromCode(17, 'Blind poll requires a delete delay')
@@ -23,7 +23,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
     const user = await ensureAuth()
     const { data: poll, error: pollError } = await supabase
       .from('polls')
-      .insert({ title, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
+      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
       .select('id')
       .single()
     if (pollError) throw CError.fromError(pollError)
@@ -42,7 +42,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
     const user = await ensureAuth()
     const { data: poll, error: pollError } = await supabase
       .from('polls')
-      .insert({ title, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
+      .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes })
       .select('id')
       .single()
     if (pollError) throw CError.fromError(pollError)
@@ -56,11 +56,11 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes')
+    .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null, blind: data.blind ?? false, deleteDelayMinutes: data.delete_delay_minutes ?? null }
+  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null, blind: data.blind ?? false, deleteDelayMinutes: data.delete_delay_minutes ?? null, description: data.description || null }
   return poll
 }
 
@@ -126,6 +126,23 @@ async function getResults (id) {
   }))
 }
 
+async function extendPoll (pollId, extraMinutes) {
+  const user = await ensureAuth()
+  const { data: poll, error: fetchError } = await supabase
+    .from('polls')
+    .select('duration_minutes')
+    .eq('id', pollId)
+    .eq('author_id', user.id)
+    .single()
+  if (fetchError || !poll) throw CError.fromCode(15)
+  const { error } = await supabase
+    .from('polls')
+    .update({ duration_minutes: poll.duration_minutes + extraMinutes })
+    .eq('id', pollId)
+    .eq('author_id', user.id)
+  if (error) throw CError.fromError(error)
+}
+
 async function closePoll (pollId) {
   const user = await ensureAuth()
   const { error } = await supabase
@@ -178,4 +195,4 @@ const requestStateEnum = {
   error: 'error'
 }
 
-export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, closePoll, registerWebhook, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, closePoll, extendPoll, registerWebhook, requestStateEnum }

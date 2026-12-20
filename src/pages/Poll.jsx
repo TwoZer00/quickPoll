@@ -1,10 +1,10 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
 import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
-import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle, DeleteForever as DeleteForeverIcon, LockOutlined } from '@mui/icons-material'
+import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle, DeleteForever as DeleteForeverIcon, LockOutlined, MoreTime } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@mui/material/styles'
-import { getResults, setVote, getWordResponses, setWordResponse, closePoll, requestStateEnum } from '../supabase/utils'
+import { getResults, setVote, getWordResponses, setWordResponse, closePoll, extendPoll, requestStateEnum } from '../supabase/utils'
 import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
 import useTitle from '../hook/useTitle'
@@ -16,8 +16,8 @@ import { track } from '../utils/analytics'
 import { saveLastPoll, getLastPolls } from '../utils/storage'
 import usePullToRefresh from '../hook/usePullToRefresh'
 import WordCloudView from '../components/charts/WordCloudView'
+import CollapsibleDescription from '../components/CollapsibleDescription'
 import { supabase } from '../supabase/init'
-
 import PropTypes from 'prop-types'
 
 function CloseVoteIcon () {
@@ -75,6 +75,14 @@ function WordCloudPoll ({ data, id }) {
   useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
   const isAuthorResolved = authorId === data.author_id
   const [confirmClose, setConfirmClose] = useState(false)
+  const [confirmExtend, setConfirmExtend] = useState(false)
+  const EXTEND_OPTIONS = [15, 30, 60]
+
+  const handleExtendPoll = async (mins) => {
+    await extendPoll(id, mins)
+    setConfirmExtend(false)
+    setMessage({ message: t('poll.extendSuccess'), severity: 'success' })
+  }
 
   const handleClosePoll = async () => {
     await closePoll(id)
@@ -131,18 +139,29 @@ function WordCloudPoll ({ data, id }) {
             : <Skeleton variant='text' height={32} width='12ch' />}
           <Stack direction='row' alignItems='center' gap={1}>
             {isAuthorResolved && !closed && (
-              <Tooltip title={t('poll.closePoll')}>
-                <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
-                  <CloseVoteIcon />
-                </IconButton>
-              </Tooltip>
+              <>
+                <Tooltip title={t('poll.extendPoll')}>
+                  <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}>
+                    <MoreTime />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={t('poll.closePoll')}>
+                  <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
+                    <CloseVoteIcon />
+                  </IconButton>
+                </Tooltip>
+              </>
             )}
             <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
           </Stack>
         </Stack>
+        <CollapsibleDescription text={data?.description} />
         {!closed && (
           <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
-            <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
+              <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+              {data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
+            </Stack>
             <ToggleButtonGroup size='small' value={view} exclusive onChange={(_, v) => v && setView(v)}>
               <ToggleButton value='cloud'><CloudOutlined fontSize='small' /></ToggleButton>
               <ToggleButton value='list'><FormatListBulleted fontSize='small' /></ToggleButton>
@@ -194,6 +213,21 @@ function WordCloudPoll ({ data, id }) {
           <Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button>
         </DialogActions>
       </Dialog>
+
+      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
+        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
+          <Stack direction='row' gap={1}>
+            {EXTEND_OPTIONS.map(m => (
+              <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }
@@ -219,6 +253,15 @@ export default function Poll () {
   const { refreshing } = usePullToRefresh(refresh, scrollRef)
   useTitle({ title: data?.title || 'Poll', description: t('poll.voteOn', { title: data?.title || '' }) })
   const [confirmClose, setConfirmClose] = useState(false)
+  const [confirmExtend, setConfirmExtend] = useState(false)
+  const EXTEND_OPTIONS = [15, 30, 60]
+
+  const handleExtendPoll = async (mins) => {
+    await extendPoll(id, mins)
+    setData(v => ({ ...v, durationMinutes: v.durationMinutes + mins }))
+    setConfirmExtend(false)
+    setMessage({ message: t('poll.extendSuccess'), severity: 'success' })
+  }
 
   const handleClosePoll = async () => {
     await closePoll(id)
@@ -337,22 +380,30 @@ export default function Poll () {
                       : <Skeleton variant='text' height={32} width='12ch' />}
                     <Stack direction='row' alignItems='center' gap={0.5}>
                       {isAuthor && !data?.closed && (
-                        <Tooltip title={t('poll.closePoll')}>
-                          <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
-                            <CloseVoteIcon />
-                          </IconButton>
-                        </Tooltip>
+                        <>
+                          <Tooltip title={t('poll.extendPoll')}>
+                            <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}>
+                              <MoreTime />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('poll.closePoll')}>
+                            <IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}>
+                              <CloseVoteIcon />
+                            </IconButton>
+                          </Tooltip>
+                        </>
                       )}
                       <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
                     </Stack>
                   </Stack>
+                  <CollapsibleDescription text={data?.description} />
                   {!data?.closed
                     ? (
                       <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
                         <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
                         {totalVotes > 0 && !isVoted && !peekResults && !isBlind && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
-                        {isBlind && <Tooltip title={t('poll.blindActive')}><Chip icon={<LockOutlined fontSize='small' />} label={<Typography variant='caption'>{t('poll.blindLabel')}</Typography>} size='small' variant='outlined' sx={{ cursor: 'default' }} /></Tooltip>}
-                        {data.deleteDelayMinutes !== null && <Tooltip title={data.deleteDelayMinutes === 0 ? t('poll.deletingSoon') : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}><Chip icon={<DeleteForeverIcon fontSize='small' />} label={<Typography variant='caption'>{t('poll.selfDestructLabel')}</Typography>} size='small' variant='outlined' sx={{ cursor: 'default' }} /></Tooltip>}
+                        {isBlind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
+                        {isAuthor && data.deleteDelayMinutes !== null && <Tooltip title={data.deleteDelayMinutes === 0 ? t('poll.deletingSoon') : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}><DeleteForeverIcon sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
                       </Stack>
                       )
                     : (
@@ -434,6 +485,21 @@ export default function Poll () {
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button>
           <Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
+        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
+          <Stack direction='row' gap={1}>
+            {EXTEND_OPTIONS.map(m => (
+              <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button>
         </DialogActions>
       </Dialog>
     </>

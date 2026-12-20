@@ -34,8 +34,7 @@ export default {
     durationOptions: {
       15: { label: 'Quick', time: '15m' },
       30: { label: 'Normal', time: '30m' },
-      60: { label: 'Long', time: '1h' },
-      1440: { label: 'Day', time: '24h' }
+      60: { label: 'Long', time: '1h' }
     },
     pollTypeLabel: 'Poll type',
     pollTypeMultiple: 'Multiple choice',
@@ -51,8 +50,10 @@ export default {
     selfDestructOnClose: 'On close',
     selfDestructHours: '{{n}}h after',
     selfDestructOnCloseWarning: 'Poll data will be deleted immediately on close — results won’t be visible afterwards.',
-    webhookLabel: 'Webhook URL (optional)',
-    webhookHint: 'Receives a POST with results when the poll closes.',
+    customDuration: 'Custom',
+    customDurationUntil: 'Until {{date}}',
+    descriptionLabel: 'Description (optional)',
+    addDescription: 'Add description',
     webhookPlaceholder: 'https://hooks.zapier.com/...',
     webhookSecretCopied: 'Copied to clipboard',
     webhookSecretTitle: 'Webhook registered — save these credentials',
@@ -110,7 +111,12 @@ export default {
     closePoll: 'Close poll',
     closedByAuthor: 'Poll closed',
     closeConfirmTitle: 'Close poll?',
-    closeConfirmBody: 'This will immediately stop voting. This action cannot be undone.'
+    closeConfirmBody: 'This will immediately stop voting. This action cannot be undone.',
+    extendPoll: 'Extend poll',
+    extendConfirmTitle: 'Extend poll?',
+    extendConfirmBody: 'Add more time to keep voting open.',
+    showMore: 'Show more',
+    showLess: 'Show less'
   },
   share: {
     copyLink: 'Copy poll link',

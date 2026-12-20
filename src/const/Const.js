@@ -1,7 +1,7 @@
 export const POLL_DURATION_MINUTES = 30
 export const POLL_DURATION_SECONDS = POLL_DURATION_MINUTES * 60
 
-export const POLL_DURATION_OPTIONS = [15, 30, 60, 1440]
+export const POLL_DURATION_OPTIONS = [15, 30, 60]
 
 const ERRORS = {
   15: 'poll not found',

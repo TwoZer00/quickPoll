@@ -1,5 +1,5 @@
-import { AppBar, Box, Button, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Menu as MuiMenu, MenuItem, Toolbar, Typography } from '@mui/material'
-import { Add, Close, DarkMode, ExpandLess, ExpandMore, History, Home as HomeIcon, Language, LightMode, Menu as MenuIcon } from '@mui/icons-material'
+import { AppBar, Box, Button, Chip, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Menu as MuiMenu, MenuItem, Toolbar, Typography } from '@mui/material'
+import { Add, CheckCircle, Close, DarkMode, ExpandLess, ExpandMore, History, Home as HomeIcon, Language, LightMode, Menu as MenuIcon, Webhook } from '@mui/icons-material'
 import QuickPollLogo from './QuickPollLogo'
 import US from 'country-flag-icons/react/3x2/US'
 import MX from 'country-flag-icons/react/3x2/MX'
@@ -24,7 +24,7 @@ export default function Menu ({ openModal }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  const lastPolls = useMemo(() => getLastPolls(), [location.pathname])
+  const lastPolls = useMemo(() => getLastPolls(), [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const hasLastPolls = lastPolls.length > 0
   const isCreate = location.pathname === `/${lang}/create`
   const { mode, toggle } = useColorMode()
@@ -155,13 +155,47 @@ function DrawerLastPolls ({ onNavigate }) {
 export function PollListItem ({ poll, onClick, sx }) {
   const { t } = useTranslation()
   const closed = isPollClosed(poll.createdAt, poll.durationMinutes, poll.closedAt ?? null)
+
+  const timeRemaining = () => {
+    if (closed) return null
+    const ms = poll.createdAt?.seconds
+      ? poll.createdAt.seconds * 1000
+      : typeof poll.createdAt === 'number' ? poll.createdAt : new Date(poll.createdAt).getTime()
+    const secsLeft = Math.max(0, poll.durationMinutes * 60 - Math.floor((Date.now() - ms) / 1000))
+    if (secsLeft <= 0) return null
+    if (secsLeft < 60) return t('time.secLeft', { n: secsLeft })
+    if (secsLeft < 3600) return t('time.minLeft', { n: Math.floor(secsLeft / 60) })
+    if (secsLeft < 86400) return t('time.hourLeft', { h: Math.floor(secsLeft / 3600), m: Math.floor((secsLeft % 3600) / 60) })
+    return t('time.dayLeft', { d: Math.floor(secsLeft / 86400), h: Math.floor((secsLeft % 86400) / 3600) })
+  }
+
+  const remaining = timeRemaining()
+
   return (
     <ListItemButton onClick={onClick} sx={{ overflow: 'hidden', borderRadius: 2, minHeight: 52, '&:active': { bgcolor: 'action.selected' }, ...sx }}>
       <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: closed ? 'text.disabled' : 'success.main', mr: 1.5, flexShrink: 0 }} role='img' aria-label={closed ? 'Closed' : 'Open'} />
       <ListItemText
         sx={{ overflow: 'hidden' }}
         primary={<Typography variant='body2' noWrap>{poll.title}</Typography>}
-        secondary={<Typography variant='caption' color='text.secondary'>{timeAgo(poll.createdAt, t)}{poll.voted ? ` · ${t('time.voted')}` : ''}</Typography>}
+        secondary={
+          <Box component='span' sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mt: 0.25 }}>
+            {!closed && remaining && (
+              <Chip label={remaining} size='small' color='success' variant='outlined' sx={{ height: 18, fontSize: '0.65rem', '& .MuiChip-label': { px: 0.75 } }} />
+            )}
+            {closed && (
+              <Typography variant='caption' color='text.disabled'>{t('poll.closed')}</Typography>
+            )}
+            {poll.voted && (
+              <Chip icon={<CheckCircle sx={{ fontSize: '12px !important' }} />} label={t('time.voted')} size='small' color='primary' variant='outlined' sx={{ height: 18, fontSize: '0.65rem', '& .MuiChip-label': { px: 0.75 } }} />
+            )}
+            {poll.hasWebhook && (
+              <Chip icon={<Webhook sx={{ fontSize: '12px !important' }} />} label='webhook' size='small' variant='outlined' sx={{ height: 18, fontSize: '0.65rem', '& .MuiChip-label': { px: 0.75 } }} />
+            )}
+            {!closed && !remaining && (
+              <Typography variant='caption' color='text.secondary'>{timeAgo(poll.createdAt, t)}</Typography>
+            )}
+          </Box>
+        }
       />
     </ListItemButton>
   )

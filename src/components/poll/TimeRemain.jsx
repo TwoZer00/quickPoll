@@ -13,17 +13,18 @@ export default function TimeRemain ({ date, setDuration, durationMinutes = 30 })
   useEffect(() => {
     const calc = () => durationSeconds - dayjs().diff(dayjs(date), 's')
     const d = calc()
-    if (d >= 0) setDiff(d)
+    setDiff(Math.max(d, 0))
+    if (d <= 0) return
     const interval = setInterval(() => {
       const d = calc()
-      if (d >= 0) setDiff(d)
+      setDiff(Math.max(d, 0))
       if (d <= 0) clearInterval(interval)
     }, 1000)
     return () => clearInterval(interval)
   }, [date, durationSeconds])
 
   useEffect(() => {
-    if (diff >= 0) setDuration(diff)
+    if (diff != null) setDuration(diff)
   }, [diff, setDuration])
 
   const formatTime = (d) => {
@@ -33,7 +34,7 @@ export default function TimeRemain ({ date, setDuration, durationMinutes = 30 })
     return t('time.secLeft', { n: d })
   }
 
-  if (date && diff != null && diff >= 0) {
+  if (date && diff != null) {
     return (
       <Chip
         icon={<TimerOutlined />} label={formatTime(diff)} size='small' variant='outlined'

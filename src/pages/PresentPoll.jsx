@@ -11,7 +11,7 @@ import WordCloudView from '../components/charts/WordCloudView'
 import TimeRemain from '../components/poll/TimeRemain'
 import { assignColors } from '../utils/color'
 import CollapsibleDescription from '../components/CollapsibleDescription'
-import { getWordResponses } from '../supabase/utils'
+import { getWordResponses, getRatingResponses, getRankingResponses } from '../supabase/utils'
 import { supabase } from '../supabase/init'
 import PropTypes from 'prop-types'
 
@@ -325,9 +325,184 @@ PresentMultipleChoice.propTypes = {
   id: PropTypes.string.isRequired
 }
 
+function PresentRating ({ data, id }) {
+  const { t } = useTranslation()
+  const [responses, setResponses] = useState([])
+  const [duration, setDuration] = useState()
+  const [closed, setClosed] = useState(data.closed)
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+  const [showQr, setShowQr] = useState(false)
+  const [qrKey, setQrKey] = useState(0)
+  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
+  const scale = data.ratingScale ?? 5
+
+  useEffect(() => { getRatingResponses(id).then(({ responses }) => setResponses(responses)) }, [id])
+
+  useEffect(() => {
+    const channel = supabase.channel(`rating_responses:${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rating_responses', filter: `poll_id=eq.${id}` }, () => {
+        getRatingResponses(id).then(({ responses }) => setResponses(responses))
+      }).subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setClosed(true)
+      }).subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  const total = responses.length
+  const avg = total > 0 ? (responses.reduce((s, r) => s + r.value, 0) / total).toFixed(1) : null
+  const counts = Array.from({ length: scale }, (_, i) => ({ value: i + 1, count: responses.filter(r => r.value === i + 1).length }))
+  const maxCount = Math.max(...counts.map(c => c.count), 1)
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
+      <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
+        <Stack gap={1.5} flex={1}>
+          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>{data.title}</Typography>
+          {data.description && <CollapsibleDescription text={data.description} />}
+          <Stack direction='row' alignItems='center' gap={1}>
+            {!closed
+              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
+            {total > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.ratingVotes', { n: total })}</Typography>} size='small' variant='outlined' />}
+          </Stack>
+        </Stack>
+        <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
+          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+            <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton>
+          </Tooltip>
+          <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>
+            {isFullscreen ? <FullscreenExit /> : <Fullscreen />}
+          </IconButton>
+        </Stack>
+      </Stack>
+      <Box sx={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3 }}>
+        {total === 0
+          ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
+          : (
+            <>
+              <Stack direction='row' alignItems='baseline' gap={2}>
+                <Typography variant='h1' fontWeight={800}>{avg}</Typography>
+                <Typography variant='h4' color='text.secondary'>/ {scale}</Typography>
+              </Stack>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: 600 }}>
+                {[...counts].reverse().map(({ value, count }) => (
+                  <Stack key={value} direction='row' alignItems='center' gap={2}>
+                    <Typography variant='h6' sx={{ minWidth: 24, textAlign: 'right', color: 'text.secondary' }}>{value}</Typography>
+                    <Box sx={{ flex: 1, height: 16, borderRadius: 2, bgcolor: 'action.hover', overflow: 'hidden' }}>
+                      <Box sx={{ width: `${(count / maxCount) * 100}%`, height: '100%', borderRadius: 2, bgcolor: 'primary.main', transition: 'width 0.6s ease' }} />
+                    </Box>
+                    <Typography variant='body1' color='text.secondary' sx={{ minWidth: 32, textAlign: 'right' }}>{count}</Typography>
+                  </Stack>
+                ))}
+              </Box>
+            </>
+            )}
+        {showQr && <DraggableQr key={qrKey} url={pollUrl} />}
+      </Box>
+    </Box>
+  )
+}
+
+PresentRating.propTypes = { data: PropTypes.object.isRequired, id: PropTypes.string.isRequired }
+
+function PresentRanking ({ data, id }) {
+  const { t } = useTranslation()
+  const [responses, setResponses] = useState([])
+  const [duration, setDuration] = useState()
+  const [closed, setClosed] = useState(data.closed)
+  const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+  const [showQr, setShowQr] = useState(false)
+  const [qrKey, setQrKey] = useState(0)
+  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
+  const opts = data.options ?? []
+  const n = opts.length
+
+  useEffect(() => { getRankingResponses(id).then(({ responses }) => setResponses(responses)) }, [id])
+
+  useEffect(() => {
+    const channel = supabase.channel(`ranking_responses:${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ranking_responses', filter: `poll_id=eq.${id}` }, () => {
+        getRankingResponses(id).then(({ responses }) => setResponses(responses))
+      }).subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+  useEffect(() => {
+    const channel = supabase.channel(`poll_close:${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
+        if (payload.new?.closed_at) setClosed(true)
+      }).subscribe()
+    return () => supabase.removeChannel(channel)
+  }, [id])
+
+  const voters = new Set(responses.map(r => r.user_id))
+  const scores = Object.fromEntries(opts.map(o => [o.id, 0]))
+  voters.forEach(userId => {
+    responses.filter(r => r.user_id === userId).sort((a, b) => a.position - b.position)
+      .forEach(({ option_id: optionId, position }) => { if (scores[optionId] !== undefined) scores[optionId] += (n - position + 1) })
+  })
+  const sortedByScore = [...opts].sort((a, b) => scores[b.id] - scores[a.id])
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
+      <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
+        <Stack gap={1.5} flex={1}>
+          <Typography variant='h3' fontWeight={700} sx={{ wordBreak: 'break-word', lineHeight: 1.2 }}>{data.title}</Typography>
+          {data.description && <CollapsibleDescription text={data.description} />}
+          <Stack direction='row' alignItems='center' gap={1}>
+            {!closed
+              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
+            {voters.size > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />}
+          </Stack>
+        </Stack>
+        <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
+          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+            <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton>
+          </Tooltip>
+          <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>
+            {isFullscreen ? <FullscreenExit /> : <Fullscreen />}
+          </IconButton>
+        </Stack>
+      </Stack>
+      <Box sx={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, maxWidth: 700 }}>
+        {voters.size === 0
+          ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
+          : sortedByScore.map((opt, i) => (
+            <Stack key={opt.id} direction='row' alignItems='center' gap={3}>
+              <Typography variant='h4' fontWeight={800} color='primary.main' sx={{ minWidth: 40 }}>{i + 1}</Typography>
+              <Box sx={{ flex: 1 }}>
+                <Typography variant='h5' fontWeight={600}>{opt.title}</Typography>
+                <Box sx={{ mt: 0.5, height: 8, borderRadius: 2, bgcolor: 'action.hover', overflow: 'hidden' }}>
+                  <Box sx={{ width: `${scores[opt.id] > 0 ? (scores[opt.id] / scores[sortedByScore[0].id]) * 100 : 0}%`, height: '100%', borderRadius: 2, bgcolor: 'primary.main', transition: 'width 0.6s ease' }} />
+                </Box>
+              </Box>
+              <Typography variant='h6' color='text.secondary'>{scores[opt.id]}</Typography>
+            </Stack>
+          ))}
+        {showQr && <DraggableQr key={qrKey} url={pollUrl} />}
+      </Box>
+    </Box>
+  )
+}
+
+PresentRanking.propTypes = { data: PropTypes.object.isRequired, id: PropTypes.string.isRequired }
+
 export default function PresentPoll () {
   const data = useLoaderData()
   const { id } = useParams()
   if (data.pollType === 'word_cloud') return <PresentWordCloud data={data} id={id} />
+  if (data.pollType === 'rating') return <PresentRating data={data} id={id} />
+  if (data.pollType === 'ranking') return <PresentRanking data={data} id={id} />
   return <PresentMultipleChoice data={data} id={id} />
 }

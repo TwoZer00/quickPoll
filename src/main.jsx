@@ -5,7 +5,8 @@ import { RouterProvider, createBrowserRouter, Navigate, useParams } from 'react-
 import InitAuth from './pages/InitAuth'
 import EmbedLayout from './pages/EmbedLayout'
 import PresentLayout from './pages/PresentLayout'
-import { getOptions, getPoll } from './supabase/utils'
+import { getOptions, getPoll, getQuizSession, getQuizSessionStats } from './supabase/utils'
+import { supabase } from './supabase/init'
 import { saveLastPoll } from './utils/storage'
 import Error from './pages/Error'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -16,13 +17,24 @@ import { Box } from '@mui/material'
 
 import { track } from './utils/analytics'
 import QuickPollLogo from './components/QuickPollLogo'
+// eslint-disable-next-line react-refresh/only-export-components
 const Home = React.lazy(() => import('./pages/Home'))
+// eslint-disable-next-line react-refresh/only-export-components
 const CreatePoll = React.lazy(() => import('./pages/CreatePoll'))
+// eslint-disable-next-line react-refresh/only-export-components
 const Poll = React.lazy(() => import('./pages/Poll'))
+// eslint-disable-next-line react-refresh/only-export-components
 const Terms = React.lazy(() => import('./pages/Terms'))
+// eslint-disable-next-line react-refresh/only-export-components
 const Privacy = React.lazy(() => import('./pages/Privacy'))
+// eslint-disable-next-line react-refresh/only-export-components
 const EmbedPoll = React.lazy(() => import('./pages/EmbedPoll'))
+// eslint-disable-next-line react-refresh/only-export-components
 const PresentPoll = React.lazy(() => import('./pages/PresentPoll'))
+// eslint-disable-next-line react-refresh/only-export-components
+const QuizSession = React.lazy(() => import('./pages/QuizSession'))
+// eslint-disable-next-line react-refresh/only-export-components
+const PresentQuizSession = React.lazy(() => import('./pages/PresentQuizSession'))
 
 const SUPPORTED_LANGS = ['en', 'es']
 
@@ -39,6 +51,7 @@ function detectTarget () {
   return isPwa ? `/${lang}/create` : `/${lang}`
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 function PollLoader () {
   return (
     <Box sx={{ display: 'flex', flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -47,6 +60,7 @@ function PollLoader () {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 function PollWrapper () {
   const { id } = useParams()
   return <Poll key={id} />
@@ -57,14 +71,36 @@ const pollLoader = async ({ params }) => {
     const pollData = await getPoll(params.id)
     const poll = { ...pollData }
     poll.closed = isPollClosed(poll.createdAt.seconds * 1000, poll.durationMinutes, poll.closedAt)
-    if (poll.pollType === 'word_cloud') {
+    if (poll.pollType === 'word_cloud' || poll.pollType === 'rating') {
       poll.options = []
+    } else if (poll.pollType === 'ranking') {
+      const { data: opts } = await supabase.from('options').select('id, title, image, color').eq('poll_id', params.id)
+      poll.options = opts ?? []
     } else {
       const optionsData = await getOptions(params.id)
       poll.options = optionsData
     }
     saveLastPoll({ id: poll.id, title: poll.title, createdAt: poll.createdAt, durationMinutes: poll.durationMinutes })
     return poll
+  } catch (error) {
+    throw error instanceof CError ? error : CError.fromCode(17, error.message)
+  }
+}
+
+const quizSessionLoader = async ({ params }) => {
+  try {
+    const session = await getQuizSession(params.sessionId)
+    const questions = await Promise.all(
+      session.poll_ids.map(async (pollId) => {
+        const poll = await getPoll(pollId)
+        let options = []
+        try { options = await getOptions(pollId) } catch (_) {}
+        return { ...poll, options }
+      })
+    )
+    const stats = await getQuizSessionStats(session.poll_ids).catch(() => ({ completions: 0, userVotes: {} }))
+    saveLastPoll({ id: session.id, title: session.title, createdAt: session.createdAt, durationMinutes: session.durationMinutes, isQuizSession: true })
+    return { ...session, questions, stats }
   } catch (error) {
     throw error instanceof CError ? error : CError.fromCode(17, error.message)
   }
@@ -90,6 +126,23 @@ const router = createBrowserRouter([
           </Box>
         ),
         loader: pollLoader
+      }
+    ]
+  },
+  {
+    path: '/present-quiz/:sessionId',
+    element: <PresentLayout />,
+    errorElement: <Error />,
+    children: [
+      {
+        path: '',
+        element: <PresentQuizSession />,
+        hydrateFallbackElement: (
+          <Box sx={{ display: 'flex', flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: '100dvh' }}>
+            <QuickPollLogo size='lg' loading />
+          </Box>
+        ),
+        loader: quizSessionLoader
       }
     ]
   },
@@ -128,6 +181,12 @@ const router = createBrowserRouter([
         hydrateFallbackElement: <PollLoader />,
         shouldRevalidate: ({ currentParams, nextParams }) => currentParams.id !== nextParams.id,
         loader: pollLoader
+      },
+      {
+        path: 'quiz/:sessionId',
+        element: <QuizSession />,
+        hydrateFallbackElement: <PollLoader />,
+        loader: quizSessionLoader
       }
     ],
     errorElement: <Error />

@@ -4,6 +4,7 @@ import { alpha, Box, FormControlLabel, Radio, Stack, Typography } from '@mui/mat
 import { CheckCircle } from '@mui/icons-material'
 import { PropTypes } from 'prop-types'
 import { animated, useSpring } from '@react-spring/web'
+import { ZoomableImage } from '../ImageLightbox'
 
 const Option = memo(({ poll, option, showResult, voteCount, total, cardMode, selected, pctValue }) => {
   const optionColor = option.color || '#888888'
@@ -81,19 +82,16 @@ const Option = memo(({ poll, option, showResult, voteCount, total, cardMode, sel
           {/* thumbnail */}
           <Box sx={{ width: 80, flexShrink: 0, position: 'relative', overflow: 'hidden', borderRadius: '8px 0 0 8px', m: 0.75, borderRadius: 1.5 }}>
             {option.image
-              ? <Box
-                  className='card-img'
-                  component='img'
+              ? <ZoomableImage
                   src={option.image}
                   alt={option.title}
-                  onError={(e) => { e.target.style.display = 'none' }}
-                  sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform .35s ease, filter .3s ease', filter: isVoted ? 'grayscale(0.5) brightness(0.75)' : 'none' }}
+                  sx={{ width: 80, height: '100%', minHeight: 60, borderRadius: 1.5, overflow: 'hidden' }}
                 />
               : <Box display='flex' alignItems='center' justifyContent='center' sx={{ width: '100%', height: '100%', background: `linear-gradient(135deg, ${alpha(optionColor, 0.35)} 0%, ${alpha(optionColor, 0.12)} 100%)` }}>
                 <Typography fontWeight={800} sx={{ color: optionColor, opacity: 0.7, fontSize: '1.75rem', lineHeight: 1, userSelect: 'none' }}>{option.title?.charAt(0).toUpperCase()}</Typography>
                 </Box>}
             {isVoted && (
-              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: alpha(optionColor, 0.35) }}>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: alpha(optionColor, 0.35), pointerEvents: 'none' }}>
                 <CheckCircle sx={{ fontSize: 28, color: '#fff', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.4))' }} />
               </Box>
             )}

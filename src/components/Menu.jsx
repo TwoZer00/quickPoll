@@ -144,7 +144,7 @@ function DrawerLastPolls ({ onNavigate }) {
       <Collapse in={expanded}>
         <List disablePadding>
           {polls.map(poll => (
-            <PollListItem key={poll.id} poll={poll} onClick={() => { navigate(`/${lang}/poll/${poll.id}`); onNavigate() }} sx={{ pl: 3 }} />
+            <PollListItem key={poll.id} poll={poll} onClick={() => { navigate(`/${lang}/${poll.isQuizSession ? 'quiz' : 'poll'}/${poll.id}`); onNavigate() }} sx={{ pl: 3 }} />
           ))}
         </List>
       </Collapse>

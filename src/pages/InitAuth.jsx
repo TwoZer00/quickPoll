@@ -58,6 +58,21 @@ function buildTheme (mode) {
         styleOverrides: {
           root: { fontWeight: 500, borderRadius: 6 }
         }
+      },
+      MuiCssBaseline: {
+        styleOverrides: {
+          '*': {
+            scrollbarWidth: 'thin',
+            scrollbarColor: `${dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)'} transparent`
+          },
+          '*::-webkit-scrollbar': { width: 6, height: 6 },
+          '*::-webkit-scrollbar-track': { background: 'transparent' },
+          '*::-webkit-scrollbar-thumb': {
+            background: dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)',
+            borderRadius: 99,
+            '&:hover': { background: dark ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.28)' }
+          }
+        }
       }
     }
   }))
@@ -238,7 +253,7 @@ const LastPollsListModal = ({ onClose, open }) => {
       <Divider />
       <List sx={{ pt: 0, minWidth: 280 }}>
         {polls.map((poll) => (
-          <PollListItem key={poll.id} poll={poll} onClick={() => { navigate('/' + lang + '/poll/' + poll.id); onClose() }} />
+          <PollListItem key={poll.id} poll={poll} onClick={() => { navigate('/' + lang + '/' + (poll.isQuizSession ? 'quiz' : 'poll') + '/' + poll.id); onClose() }} />
         ))}
       </List>
     </Dialog>

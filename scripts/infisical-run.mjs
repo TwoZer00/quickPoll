@@ -37,13 +37,13 @@ const secretsRes = await fetch(
 )
 if (!secretsRes.ok) throw new Error(`Infisical secrets fetch failed: ${secretsRes.status} ${await secretsRes.text()}`)
 const { secrets } = await secretsRes.json()
-console.log('URL:', `${INFISICAL_DOMAIN}/v3/secrets?environment=${env}&workspaceId=${INFISICAL_PROJECT_ID}&secretPath=/&expandSecretReferences=true&includeImports=true`)
-console.log('Secrets count:', secrets.length)
+if (!Array.isArray(secrets)) throw new Error('Unexpected Infisical response shape')
+if (process.env.DEBUG) console.log('Secrets count:', secrets.length)
 
 // 3. Inject secrets and run command
 const injected = Object.fromEntries(secrets.map(s => [s.secretKey, s.secretValue]))
 spawn(command[0], command.slice(1), {
   stdio: 'inherit',
   env: { ...process.env, ...injected },
-  shell: true
+  shell: false
 })

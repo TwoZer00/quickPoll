@@ -10,14 +10,18 @@ export default function useServiceStatus () {
     if (!url) return
 
     const check = async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 5000)
       try {
-        const res = await fetch(url)
+        const res = await fetch(url, { signal: controller.signal })
+        clearTimeout(timeoutId)
         if (!res.ok) { setStatus('down'); return }
         const data = await res.json()
         const beats = Object.values(data.heartbeatList ?? {}).flat()
         const last = beats.at(-1)
         setStatus(last?.status === 1 ? 'up' : 'down')
       } catch (e) {
+        clearTimeout(timeoutId)
         console.warn('[useServiceStatus]', e.message)
         setStatus(null)
       }

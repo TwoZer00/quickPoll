@@ -9,7 +9,9 @@ class CError extends Error {
   }
 
   static fromError (error) {
-    return new CError(error.message, error.code)
+    const e = new CError(error.message, error.code)
+    e.cause = error
+    return e
   }
 
   static fromErrorAndCode (error, code) {

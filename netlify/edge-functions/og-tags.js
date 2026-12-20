@@ -2,6 +2,7 @@
 const CRAWLER_RE = /bot|crawl|slurp|spider|mediapartners|facebookexternalhit|twitterbot|whatsapp|telegram|discord|slack|linkedin/i
 const SUPABASE_URL = Deno.env.get('VITE_SUPABASE_URL')
 const SUPABASE_ANON_KEY = Deno.env.get('VITE_SUPABASE_ANON_KEY')
+if (!SUPABASE_URL?.startsWith('https://') || !SUPABASE_ANON_KEY) throw new Error('Invalid Supabase env vars')
 const BASE_URL = 'https://quickpoll.twozer00.dev'
 
 const OG_IMAGE = `${BASE_URL}/screenshots/screenshot.png`

@@ -27,3 +27,8 @@ src/pages/Test.jsx
 #muisc 
 *.env
 firestore.rules
+
+# Code review docs (local only)
+docs/code-review.md
+docs/fixes-applied.md
+test_output.txt

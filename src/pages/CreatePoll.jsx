@@ -18,6 +18,17 @@ import { saveLastPoll } from '../utils/storage'
 import { track } from '../utils/analytics'
 import dayjs from 'dayjs'
 
+function isValidWebhookUrl (url) {
+  try {
+    const { hostname, protocol } = new URL(url)
+    if (protocol !== 'https:') return false
+    const privateRanges = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/
+    return !privateRanges.test(hostname)
+  } catch {
+    return false
+  }
+}
+
 function QuestionSortableRow ({ id, question, index, onEdit, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0 : 1 }
@@ -261,7 +272,7 @@ export default function CreatePoll () {
     const formData = new FormData(e.target)
     const title = formData.get('title').trim()
 
-    if (webhookUrl && !webhookUrl.startsWith('https://')) {
+    if (webhookUrl && !isValidWebhookUrl(webhookUrl)) {
       setWebhookUrlError(t('create.errors.webhookInvalid'))
       return
     }
@@ -823,7 +834,7 @@ export default function CreatePoll () {
                 value={webhookUrl}
                 onChange={e => { setWebhookUrl(e.target.value); setWebhookUrlError('') }}
                 onBlur={() => {
-                  if (webhookUrl && !webhookUrl.startsWith('https://')) {
+                  if (webhookUrl && !isValidWebhookUrl(webhookUrl)) {
                     setWebhookUrlError(t('create.errors.webhookInvalid'))
                   }
                 }}

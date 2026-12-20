@@ -11,7 +11,9 @@ function parseInline (text, keyPrefix = '') {
     if (match[1] !== undefined) {
       parts.push(<strong key={keyPrefix + match.index} style={{ fontWeight: 600, color: 'inherit' }}>{match[1]}</strong>)
     } else {
-      parts.push(<Link key={keyPrefix + match.index} href={match[3]} target='_blank' rel='noreferrer'>{match[2]}</Link>)
+      const href = match[3]
+      if (!href.startsWith('http://') && !href.startsWith('https://')) { last = re.lastIndex; continue }
+      parts.push(<Link key={keyPrefix + match.index} href={href} target='_blank' rel='noreferrer'>{match[2]}</Link>)
     }
     last = re.lastIndex
   }

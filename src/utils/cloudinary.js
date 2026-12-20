@@ -4,6 +4,7 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
 export async function uploadImage (file, { quality = 'low', maxWidth = 200 } = {}) {
   if (!CLOUD_NAME || !UPLOAD_PRESET) throw new Error('Cloudinary config missing')
+  if (!/^[a-z0-9_-]+$/i.test(CLOUD_NAME)) throw new Error('Invalid Cloudinary cloud name')
   if (!ALLOWED_TYPES.includes(file.type)) throw new Error('Invalid file type')
   const formData = new FormData()
   formData.append('file', file)

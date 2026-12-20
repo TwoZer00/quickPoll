@@ -3,7 +3,8 @@ const MAX = 20
 
 export function getLastPolls () {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || []
+    const parsed = JSON.parse(localStorage.getItem(KEY))
+    return Array.isArray(parsed) ? parsed : []
   } catch {
     localStorage.removeItem(KEY)
     return []

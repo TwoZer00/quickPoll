@@ -28,7 +28,17 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return
-  if (e.request.url.includes('api.twz00.dev') || e.request.url.includes('googleapis.com')) return
+
+  const url = new URL(e.request.url)
+  const ALLOWED_ORIGINS = [
+    self.location.origin,
+    'https://res.cloudinary.com',
+    'https://fonts.googleapis.com',
+    'https://fonts.gstatic.com'
+  ]
+  const isAllowed = ALLOWED_ORIGINS.some(o => url.origin === o || e.request.url.startsWith(o))
+  if (!isAllowed) return
+
   e.respondWith(
     fetch(e.request)
       .then(res => {

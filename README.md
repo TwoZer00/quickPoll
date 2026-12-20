@@ -199,47 +199,24 @@ src/
 
 ## Supabase Schema
 
-```sql
--- Run in Supabase Dashboard → SQL Editor
-ALTER TABLE polls
-  ADD COLUMN duration_minutes int NOT NULL DEFAULT 30
-  CHECK (duration_minutes IN (15, 30, 60, 1440));
+Run migrations in order via **Supabase Dashboard → SQL Editor**. Migration files are in `supabase/migrations/`.
 
-ALTER TABLE polls
-  ADD COLUMN poll_type text NOT NULL DEFAULT 'multiple_choice'
-  CHECK (poll_type IN ('multiple_choice', 'word_cloud'));
-
-ALTER TABLE polls
-  ADD COLUMN blind boolean NOT NULL DEFAULT false;
-
-ALTER TABLE polls
-  ADD COLUMN delete_delay_minutes int NULL;
-
--- Allow anonymous polls (no author)
-DROP POLICY "polls: auth insert" ON polls;
-CREATE POLICY "polls: auth insert" ON polls FOR INSERT WITH CHECK (
-  author_id IS NULL OR auth.uid() = author_id
-);
-
--- Prevent blind + instant delete combination
-ALTER TABLE polls ADD CONSTRAINT blind_requires_delay
-  CHECK (NOT (blind = true AND delete_delay_minutes = 0));
-
-CREATE TABLE word_responses (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  poll_id uuid REFERENCES polls(id) ON DELETE CASCADE NOT NULL,
-  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
-  response text NOT NULL CHECK (char_length(response) BETWEEN 1 AND 50),
-  created_at timestamptz DEFAULT now(),
-  UNIQUE (poll_id, user_id)
-);
-```
+| File | Description |
+|------|-------------|
+| `schema.sql` | Base tables: `polls`, `options`, `votes` |
+| `add_webhooks.sql` | `webhooks` table, `notify_poll_webhooks` trigger, `close-expired-polls` cron |
+| `add_api_votes.sql` | `api_votes` table, `all_votes` view (aggregates frontend + API votes) |
+| `add_api_keys.sql` | `api_keys` table (service role only) |
+| `fix_word_responses_api.sql` | Adds `external_user_id` column to `word_responses` for API votes |
+| `fix_api_keys_hash.sql` | Renames `key` → `key_hash` (SHA-256 hex, raw key never stored) |
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
 
-### Self-destruct cron job
+### Prerequisites
 
-Requires `pg_cron` extension enabled in Supabase Dashboard → Database → Extensions.
+Requires `pg_net` and `pg_cron` extensions enabled in Supabase Dashboard → Database → Extensions.
+
+### Self-destruct cron job
 
 ```sql
 SELECT cron.schedule(
@@ -283,8 +260,9 @@ SELECT cron.schedule(
 - [x] Self-destruct — automatic data deletion with configurable delay
 - [x] Webhooks — POST notification with results when a poll closes (see [docs/webhooks.md](docs/webhooks.md))
 - [x] Public REST API — separate repo, Hono + Cloudflare Workers (see [quickpoll-api](https://github.com/TwoZer00/quickpoll-api))
-- [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
+- [ ] Twitch / YouTube live bot
 - [ ] Slack / Discord bot
+- [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
 - [ ] Organizations — private polls for teams
 
 ## Webhooks

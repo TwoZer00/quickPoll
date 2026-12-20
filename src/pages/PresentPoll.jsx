@@ -150,14 +150,14 @@ function useFullscreen () {
 }
 
 function PresentWordCloud ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
-  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const lang = i18n.language?.slice(0, 2) || 'en'
   const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
   const cloudContainerRef = useRef(null)
   const [cloudSize, setCloudSize] = useState({ w: 0, h: 0 })
@@ -235,7 +235,7 @@ PresentWordCloud.propTypes = {
 }
 
 function PresentMultipleChoice ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { voteCounts } = useVoteCounts(id, data.options)
   const [viewMode, setViewMode] = useState('bars')
   const [duration, setDuration] = useState()
@@ -243,7 +243,7 @@ function PresentMultipleChoice ({ data, id }) {
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
-  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const lang = i18n.language?.slice(0, 2) || 'en'
   const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
   const coloredOptions = useMemo(() => assignColors(data.options), [data.options])
   const total = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
@@ -326,14 +326,14 @@ PresentMultipleChoice.propTypes = {
 }
 
 function PresentRating ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
-  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const lang = i18n.language?.slice(0, 2) || 'en'
   const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
   const scale = data.ratingScale ?? 5
 
@@ -414,14 +414,14 @@ function PresentRating ({ data, id }) {
 PresentRating.propTypes = { data: PropTypes.object.isRequired, id: PropTypes.string.isRequired }
 
 function PresentRanking ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
-  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const lang = i18n.language?.slice(0, 2) || 'en'
   const pollUrl = `${window.location.origin}/${lang}/poll/${id}`
   const opts = data.options ?? []
   const n = opts.length

@@ -19,7 +19,7 @@ import { supabase } from '../supabase/init'
 import PropTypes from 'prop-types'
 
 function EmbedWordCloud ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [userResponse, setUserResponse] = useState(null)
   const [input, setInput] = useState('')
@@ -27,7 +27,7 @@ function EmbedWordCloud ({ data, id }) {
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const [message, setMessage] = useState()
-  const pollUrl = `${window.location.origin}/${t('lang') || 'en'}/poll/${id}`
+  const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
   useEffect(() => {
     getWordResponses(id).then(({ responses, userResponse }) => {
@@ -126,7 +126,7 @@ EmbedWordCloud.propTypes = {
 }
 
 function EmbedMultipleChoice ({ data: initialData, id, isQuiz = false }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [data, setData] = useState(initialData)
   const [state, setState] = useState()
   const [options, setOptions] = useState(initialData.options)
@@ -135,7 +135,7 @@ function EmbedMultipleChoice ({ data: initialData, id, isQuiz = false }) {
   const [duration, setDuration] = useState()
   const [message, setMessage] = useState()
   const { voteCounts, applyOptimistic, revertOptimistic } = useVoteCounts(id, options)
-  const pollUrl = `${window.location.origin}/${t('lang') || 'en'}/poll/${id}`
+  const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
   const votedOption = useMemo(() => options.find(o => o.voted), [options])
   const quizResult = useMemo(() => {
@@ -246,7 +246,7 @@ EmbedMultipleChoice.propTypes = {
 }
 
 function EmbedRating ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [userResponse, setUserResponse] = useState(null)
   const [hovered, setHovered] = useState(null)
@@ -256,7 +256,7 @@ function EmbedRating ({ data, id }) {
   const [message, setMessage] = useState()
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
-  const pollUrl = `${window.location.origin}/${t('lang') || 'en'}/poll/${id}`
+  const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
   useEffect(() => {
     getRatingResponses(id).then(({ responses, userResponse }) => { setResponses(responses); setUserResponse(userResponse) })
@@ -366,14 +366,14 @@ function EmbedSortableItem ({ id, position, title }) {
 EmbedSortableItem.propTypes = { id: PropTypes.string.isRequired, position: PropTypes.number.isRequired, title: PropTypes.string.isRequired }
 
 function EmbedRanking ({ data, id }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [items, setItems] = useState([])
   const [submitted, setSubmitted] = useState(false)
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
   const [closed, setClosed] = useState(data.closed)
   const [message, setMessage] = useState()
-  const pollUrl = `${window.location.origin}/${t('lang') || 'en'}/poll/${id}`
+  const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

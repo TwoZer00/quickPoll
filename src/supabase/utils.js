@@ -93,21 +93,24 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes, rating_scale')
+    .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes, rating_scale, image_url, explanation, session_id')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(15)
-  const poll = { ...data, createdAt: { seconds: new Date(data.created_at).getTime() / 1000 }, durationMinutes: data.duration_minutes, pollType: data.poll_type, closedAt: data.closed_at || null, blind: data.blind ?? false, deleteDelayMinutes: data.delete_delay_minutes ?? null, description: data.description || null, ratingScale: data.rating_scale ?? null, imageUrl: null, explanation: null, sessionId: null }
-
-  // fetch new columns separately — graceful fallback if migration not yet run
-  const { data: extra } = await supabase
-    .from('polls')
-    .select('image_url, explanation, session_id')
-    .eq('id', id)
-    .single()
-  if (extra) { poll.imageUrl = extra.image_url || null; poll.explanation = extra.explanation || null; poll.sessionId = extra.session_id || null }
-
-  return poll
+  return {
+    ...data,
+    createdAt: { seconds: new Date(data.created_at).getTime() / 1000 },
+    durationMinutes: data.duration_minutes,
+    pollType: data.poll_type,
+    closedAt: data.closed_at || null,
+    blind: data.blind ?? false,
+    deleteDelayMinutes: data.delete_delay_minutes ?? null,
+    description: data.description || null,
+    ratingScale: data.rating_scale ?? null,
+    imageUrl: data.image_url || null,
+    explanation: data.explanation || null,
+    sessionId: data.session_id || null
+  }
 }
 
 async function getOptions (id) {

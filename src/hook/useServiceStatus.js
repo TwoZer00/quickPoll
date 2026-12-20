@@ -15,7 +15,7 @@ export default function useServiceStatus () {
       try {
         const res = await fetch(url, { signal: controller.signal })
         clearTimeout(timeoutId)
-        if (!res.ok) { setStatus('down'); return }
+        if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) { setStatus('down'); return }
         const data = await res.json()
         const beats = Object.values(data.heartbeatList ?? {}).flat()
         const last = beats.at(-1)

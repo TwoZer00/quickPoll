@@ -280,6 +280,7 @@ SELECT cron.schedule(
 - [x] Blind polls — results hidden until poll closes
 - [x] Self-destruct — automatic data deletion with configurable delay
 - [x] Webhooks — POST notification with results when a poll closes (see [docs/webhooks.md](docs/webhooks.md))
+- [x] Public REST API — separate repo, Hono + Cloudflare Workers (see [quickpoll-api](https://github.com/TwoZer00/quickpoll-api))
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
 - [ ] Public REST API — separate repo, Hono + Cloudflare Workers
 - [ ] Slack / Discord bot
@@ -304,7 +305,9 @@ The QuickPoll public API lives in a separate repository built with [Hono](https:
 | `POST` | `/v1/polls/:id/vote` | Cast a vote |
 | `GET` | `/v1/polls/:id/results` | Get poll results |
 
-All requests require an `x-api-key` header.
+All requests require an `x-api-key` header. Authentication of the end user is delegated to the consuming app — QuickPoll only validates the API key and enforces voter uniqueness via `external_user_id`.
+
+See the [quickpoll-api repository](https://github.com/TwoZer00/quickpoll-api) for the full reference.
 
 ## License
 

@@ -77,6 +77,8 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 | Change vote | ✅ | ❌ | ✅ | ✅ |
 | Presentation mode | ✅ | ✅ | ✅ | ✅ |
 | Word cloud polls | ❌ | 💰 | 💰 | ✅ |
+| Public REST API | 💰 | 💰 | 💰 | ✅ |
+| Webhooks | ❌ | ❌ | ❌ | ✅ |
 
 💰 = paid plan only
 
@@ -282,7 +284,6 @@ SELECT cron.schedule(
 - [x] Webhooks — POST notification with results when a poll closes (see [docs/webhooks.md](docs/webhooks.md))
 - [x] Public REST API — separate repo, Hono + Cloudflare Workers (see [quickpoll-api](https://github.com/TwoZer00/quickpoll-api))
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices
-- [ ] Public REST API — separate repo, Hono + Cloudflare Workers
 - [ ] Slack / Discord bot
 - [ ] Organizations — private polls for teams
 

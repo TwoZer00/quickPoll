@@ -25,7 +25,9 @@ function buildCSP (nonce) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' ${SCRIPT_SRC_EXTERNAL}`,
-    `style-src 'self' 'nonce-${nonce}' ${STYLE_SRC_EXTERNAL}`,
+    // 'unsafe-inline' required for style-src: Google AdSense injects inline styles via
+    // element.style which cannot be authorized with nonces (nonces only cover <style> tags)
+    `style-src 'self' 'unsafe-inline' 'nonce-${nonce}' ${STYLE_SRC_EXTERNAL}`,
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://res.cloudinary.com https://umami.twz00.dev https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fonts.googleapis.com https://status.twz00.dev https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
     "img-src 'self' data: blob: https://res.cloudinary.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
     "font-src 'self' data: https://fonts.gstatic.com",

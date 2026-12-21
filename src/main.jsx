@@ -9,9 +9,9 @@ import { getOptions, getPoll, getQuizSession, getQuizSessionStats, getRankingOpt
 import { saveLastPoll } from './utils/storage'
 import Error from './pages/Error'
 import ErrorBoundary from './components/ErrorBoundary'
-
 import { isPollClosed } from './utils/utils'
 import CError from './error/Error'
+import { ERROR_CODES, SUPPORTED_LANGS } from './const/Const'
 import { Box } from '@mui/material'
 
 import { track } from './utils/analytics'
@@ -35,9 +35,9 @@ const QuizSession = React.lazy(() => import('./pages/QuizSession'))
 // eslint-disable-next-line react-refresh/only-export-components
 const PresentQuizSession = React.lazy(() => import('./pages/PresentQuizSession'))
 
-const SUPPORTED_LANGS = ['en', 'es']
-
 function detectLang () {
+  // Reading localStorage directly here is intentional: i18n is not yet initialized
+  // at this point (called before React renders), so i18n.language is unavailable.
   const saved = localStorage.getItem('i18nextLng')
   if (saved && SUPPORTED_LANGS.includes(saved)) return saved
   const browser = navigator.language?.slice(0, 2)
@@ -81,7 +81,7 @@ const pollLoader = async ({ params }) => {
     saveLastPoll({ id: poll.id, title: poll.title, createdAt: poll.createdAt, durationMinutes: poll.durationMinutes })
     return poll
   } catch (error) {
-    throw error instanceof CError ? error : CError.fromCode(17, error.message)
+    throw error instanceof CError ? error : CError.fromCode(ERROR_CODES.INVALID_DATA, error.message)
   }
 }
 
@@ -100,7 +100,7 @@ const quizSessionLoader = async ({ params }) => {
     saveLastPoll({ id: session.id, title: session.title, createdAt: session.createdAt, durationMinutes: session.durationMinutes, isQuizSession: true })
     return { ...session, questions, stats }
   } catch (error) {
-    throw error instanceof CError ? error : CError.fromCode(17, error.message)
+    throw error instanceof CError ? error : CError.fromCode(ERROR_CODES.INVALID_DATA, error.message)
   }
 }
 

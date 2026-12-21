@@ -47,7 +47,8 @@ export default function usePullToRefresh (onRefresh, scrollRef) {
       el.removeEventListener('touchmove', onTouchMove)
       el.removeEventListener('touchend', onTouchEnd)
     }
-  }, [handleRefresh, scrollRef.current]) // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- scrollRef.current is intentionally used as a dep to re-attach listeners when the ref target changes
+  }, [handleRefresh, scrollRef.current])
 
   return { refreshing, pulling }
 }

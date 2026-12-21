@@ -9,6 +9,19 @@ export const ERROR_CODES = {
   POLL_CLOSED: 16
 }
 
+export const REQUEST_STATE = {
+  none: 'none',
+  pending: 'pending',
+  success: 'success',
+  error: 'error'
+}
+
+export const HOUR_OPTIONS = [8, 12, 18, 23]
+export const POLL_VIEW_OPTIONS = ['vote', 'bars', 'pie']
+export const QUIZ_SESSION_ALLOWED_DURATIONS = [15, 30, 60, 360, 1440]
+export const SUPPORTED_LANGS = ['en', 'es']
+export const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
+
 const ERRORS = {
   15: 'poll not found',
   16: 'poll closed',

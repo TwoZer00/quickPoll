@@ -1,16 +1,16 @@
 import { Alert, Box, Button, CssBaseline, Dialog, DialogTitle, Divider, Link as MuiLink, List, Slide, Snackbar, ThemeProvider, Typography } from '@mui/material'
 import { Link, Outlet, useNavigate, useNavigation, useParams } from 'react-router-dom'
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-
+import React, { Suspense, useMemo, useState } from 'react'
 import Menu, { PollListItem } from '../components/Menu'
 import QuickPollLogo from '../components/QuickPollLogo'
+import SkipLink from '../components/SkipLink'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '../supabase/init'
+import useInitAuth from '../hook/useInitAuth'
 import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
-
 import useServiceStatus from '../hook/useServiceStatus'
-import useInstallPrompt from '../hook/useInstallPrompt'
+import useMessageSnackbar from '../hook/useMessageSnackbar'
+import useInstallBanner from '../hook/useInstallBanner'
 import { getLastPolls } from '../utils/storage'
 import { buildTheme } from '../utils/theme'
 
@@ -27,50 +27,12 @@ function InitAuthInner () {
   const { lang } = useParams()
   const { mode } = useColorMode()
   const theme = useMemo(() => buildTheme(mode), [mode])
-  const [open, setOpen] = useState(false)
   const [openModal, setOpenModal] = useState(false)
-  const [message, setMessage] = useState()
-  const { canInstall, install } = useInstallPrompt()
-  const [installDismissed, setInstallDismissed] = useState(() => !!sessionStorage.getItem('install_dismissed'))
-  const showInstall = canInstall && !installDismissed
-  const dismissInstall = () => { sessionStorage.setItem('install_dismissed', '1'); setInstallDismissed(true) }
-  const handleOpen = () => setOpen(true)
-  const handleClose = () => setOpen(false)
-
-  useEffect(() => {
-    if (message?.message) {
-      handleOpen()
-    } else {
-      setMessage(null)
-    }
-  }, [message])
-
-  const isFirstLoad = !localStorage.getItem('app_loaded')
-  const [authReady, setAuthReady] = useState(!isFirstLoad)
-  const authDoneRef = useRef(false)
-  const animDoneRef = useRef(false)
+  const { open, message, setMessage, handleClose } = useMessageSnackbar()
+  const { showInstall, dismiss, installAndDismiss } = useInstallBanner()
+  const { authReady, onAnimationEnd } = useInitAuth()
   const navigation = useNavigation()
   const isLoading = navigation.state === 'loading'
-
-  const tryReady = () => {
-    if (authDoneRef.current && animDoneRef.current) {
-      localStorage.setItem('app_loaded', '1')
-      setAuthReady(true)
-    }
-  }
-
-  useEffect(() => {
-    if (!isFirstLoad) return
-    supabase.auth.getSession().then(() => {
-      authDoneRef.current = true
-      tryReady()
-    })
-    const fallback = setTimeout(() => {
-      localStorage.setItem('app_loaded', '1')
-      setAuthReady(true)
-    }, 4000)
-    return () => clearTimeout(fallback)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- isFirstLoad is derived from localStorage at mount, intentionally run once
 
   return (
     <>
@@ -79,7 +41,7 @@ function InitAuthInner () {
         {!authReady
           ? (
             <Box sx={{ display: 'flex', width: '100dvw', height: '100dvh', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
-              <QuickPollLogo size='lg' loading onAnimationEnd={() => { animDoneRef.current = true; tryReady() }} />
+              <QuickPollLogo size='lg' loading onAnimationEnd={onAnimationEnd} />
             </Box>
             )
           : (
@@ -98,7 +60,7 @@ function InitAuthInner () {
             >
               <Menu openModal={setOpenModal} />
               <StatusBanner />
-              <a href='#main-content' style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden', zIndex: 9999 }} onFocus={(e) => { e.target.style.position = 'static'; e.target.style.width = 'auto'; e.target.style.height = 'auto' }} onBlur={(e) => { e.target.style.position = 'absolute'; e.target.style.left = '-9999px'; e.target.style.width = '1px'; e.target.style.height = '1px' }}>Skip to main content</a>
+              <SkipLink />
               {isLoading
                 ? <Box flex={1} display='flex' alignItems='center' justifyContent='center'><QuickPollLogo size='lg' spinner /></Box>
                 : (
@@ -150,9 +112,9 @@ function InitAuthInner () {
           <Alert
             severity='info'
             variant='filled'
-            onClose={dismissInstall}
+            onClose={dismiss}
             action={
-              <Button color='inherit' size='small' fontWeight={600} onClick={() => { install(); dismissInstall() }}>
+              <Button color='inherit' size='small' fontWeight={600} onClick={installAndDismiss}>
                 {t('nav.installApp')}
               </Button>
             }
@@ -183,6 +145,7 @@ function StatusBanner () {
 function SlideTransition (props) {
   return <Slide {...props} direction='up' />
 }
+// SlideTransition spreads all MUI Slide props — PropTypes intentionally omitted (internal helper)
 
 const LastPollsListModal = ({ onClose, open }) => {
   const { t } = useTranslation()

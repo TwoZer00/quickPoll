@@ -6,7 +6,7 @@ const GoogleAd = ({ adSlot }) => {
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({})
     } catch (e) {
-      console.error('Error loading Google ad:', e)
+      console.warn('[GoogleAd] failed to load ad slot:', e.message)
     }
   }, [])
 

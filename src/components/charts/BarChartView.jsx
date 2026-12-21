@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import { useState, useRef } from 'react'
 import { useSpring, animated, useTransition } from '@react-spring/web'
 import { PropTypes } from 'prop-types'
@@ -6,7 +5,7 @@ import { alpha, IconButton, Tooltip } from '@mui/material'
 import { SortByAlpha } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 
-function Bar ({ option, value, total, color, hasImages, entryDelay, isEntry, scale = 1 }) {
+function Bar ({ option, value, total, color, hasImages, isEntry, scale = 1 }) {
   const pct = total > 0 ? (value / total) * 100 : 0
   const fs = Math.round(13 * scale)
   const barHeight = hasImages ? 14 * scale : 8 * scale
@@ -41,6 +40,16 @@ function Bar ({ option, value, total, color, hasImages, entryDelay, isEntry, sca
       </div>
     </div>
   )
+}
+
+Bar.propTypes = {
+  option: PropTypes.object.isRequired,
+  value: PropTypes.number.isRequired,
+  total: PropTypes.number.isRequired,
+  color: PropTypes.string.isRequired,
+  hasImages: PropTypes.bool.isRequired,
+  isEntry: PropTypes.bool.isRequired,
+  scale: PropTypes.number
 }
 
 const BarChartView = ({ options, voteCounts, scale = 1 }) => {
@@ -82,7 +91,7 @@ const BarChartView = ({ options, voteCounts, scale = 1 }) => {
       <div style={{ position: 'relative', height: containerHeight }}>
         {transitions((style, opt, _, i) => (
           <animated.div key={opt.id} style={{ position: 'absolute', width: '100%', ...style }}>
-            <Bar option={opt} value={voteCounts[opt.id] || 0} total={total} color={opt.color} hasImages={hasImages} entryDelay={i * 60} isEntry={isEntry} scale={scale} />
+            <Bar option={opt} value={voteCounts[opt.id] || 0} total={total} color={opt.color} hasImages={hasImages} isEntry={isEntry} scale={scale} />
           </animated.div>
         ))}
       </div>
@@ -94,7 +103,8 @@ BarChartView.displayName = 'BarChartView'
 
 BarChartView.propTypes = {
   options: PropTypes.array.isRequired,
-  voteCounts: PropTypes.object.isRequired
+  voteCounts: PropTypes.object.isRequired,
+  scale: PropTypes.number
 }
 
 export default BarChartView

@@ -13,9 +13,5 @@ class CError extends Error {
     e.cause = error
     return e
   }
-
-  static fromErrorAndCode (error, code) {
-    return new CError(error.message, code)
-  }
 }
 export default CError

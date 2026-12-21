@@ -1,7 +1,10 @@
-/* eslint-disable react/prop-types, no-unused-vars, no-unmodified-loop-condition, promise/param-names, react-hooks/exhaustive-deps */
+/* eslint-disable no-unmodified-loop-condition, promise/param-names, react-hooks/exhaustive-deps */
+import PropTypes from 'prop-types'
 import { Box, useTheme } from '@mui/material'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { useSpring, useSpringValue, animated } from '@react-spring/web'
+
+const SIZE_PROP = PropTypes.oneOf(['sm', 'md', 'lg', 'xl', 'xxl'])
 
 export default function QuickPollLogo ({ size = 'md', loading = false, spinner = false, onAnimationEnd }) {
   const theme = useTheme()
@@ -14,7 +17,6 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
   const barW = fontSize * 0.25
   const barGap = fontSize * 0.08
   const barRadius = size === 'sm' ? 0.5 : size === 'md' ? 1 : size === 'lg' ? 2 : 3
-  const borderW = size === 'sm' ? 2 : size === 'md' ? 2.5 : 3
   const barsW = barW * 3 + barGap * 2
   const squareSize = Math.max(capH, barsW) * 1.6
   const padding = (squareSize - barsW) / 2
@@ -151,6 +153,13 @@ export default function QuickPollLogo ({ size = 'md', loading = false, spinner =
   )
 }
 
+QuickPollLogo.propTypes = {
+  size: SIZE_PROP,
+  loading: PropTypes.bool,
+  spinner: PropTypes.bool,
+  onAnimationEnd: PropTypes.func
+}
+
 export function ErrorBars ({ size = 'lg' }) {
   const theme = useTheme()
   const primary = theme.palette.primary.main
@@ -194,6 +203,8 @@ export function ErrorBars ({ size = 'lg' }) {
     </Box>
   )
 }
+
+ErrorBars.propTypes = { size: SIZE_PROP }
 
 function BarsSpinner ({ size }) {
   const theme = useTheme()
@@ -258,3 +269,5 @@ function BarsSpinner ({ size }) {
     </Box>
   )
 }
+
+BarsSpinner.propTypes = { size: SIZE_PROP }

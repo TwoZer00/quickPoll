@@ -15,6 +15,8 @@ export default class ErrorBoundary extends React.Component {
 
   render () {
     if (this.state.hasError) {
+      // Texts are intentionally hardcoded: class components cannot use hooks,
+      // so useTranslation() is unavailable here
       return (
         <>
           <CssBaseline />

@@ -9,12 +9,21 @@ export async function uploadImage (file, { quality = 'low', maxWidth = 200 } = {
   const formData = new FormData()
   formData.append('file', file)
   formData.append('upload_preset', UPLOAD_PRESET)
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-    method: 'POST',
-    body: formData
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 30000)
+  let res
+  try {
+    res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal
+    })
+  } finally {
+    clearTimeout(timeoutId)
+  }
   if (!res.ok) throw new Error('Image upload failed')
-  const { secure_url: url, public_id: publicId } = await res.json() // eslint-disable-line no-unused-vars
+  // eslint-disable-next-line no-unused-vars -- secure_url is destructured only to extract publicId for the transformed URL
+  const { secure_url: url, public_id: publicId } = await res.json()
   return {
     url: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/q_auto:${quality},f_auto,w_${maxWidth}/${publicId}`,
     publicId

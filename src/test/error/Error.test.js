@@ -22,11 +22,4 @@ describe('CError', () => {
     expect(err.message).toBe('db error')
     expect(err.code).toBe('42501')
   })
-
-  it('fromErrorAndCode uses source message but overrides code', () => {
-    const source = { message: 'original', code: 'original-code' }
-    const err = CError.fromErrorAndCode(source, 17)
-    expect(err.message).toBe('original')
-    expect(err.code).toBe(17)
-  })
 })

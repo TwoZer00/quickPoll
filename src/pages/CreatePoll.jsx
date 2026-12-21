@@ -2,9 +2,9 @@ import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded, ContentCopy, Webhook, CalendarMonth, Quiz, CheckCircle, RadioButtonUnchecked, Star, FormatListNumbered, Edit, DragIndicator } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createPoll, createQuizSession, registerWebhook, requestStateEnum } from '../supabase/utils'
+import { createPoll, createQuizSession, registerWebhook } from '../supabase/utils'
 import QuestionModal from '../components/poll/QuestionModal'
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragOverlay } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
@@ -14,21 +14,12 @@ import { uploadImage } from '../utils/cloudinary'
 import { getDominantColor } from '../utils/color'
 import useTitle from '../hook/useTitle'
 import PageWrapper from '../components/PageWrapper'
-import { POLL_DURATION_OPTIONS } from '../const/Const'
+import { POLL_DURATION_OPTIONS, REQUEST_STATE, HOUR_OPTIONS, DELETE_DELAY_OPTIONS } from '../const/Const'
+import CError from '../error/Error'
+import { isValidWebhookUrl } from '../utils/webhook'
 import { saveLastPoll } from '../utils/storage'
 import { track } from '../utils/analytics'
 import dayjs from 'dayjs'
-
-function isValidWebhookUrl (url) {
-  try {
-    const { hostname, protocol } = new URL(url)
-    if (protocol !== 'https:') return false
-    const privateRanges = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/
-    return !privateRanges.test(hostname)
-  } catch {
-    return false
-  }
-}
 
 function QuestionSortableRow ({ id, question, index, onEdit, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
@@ -59,7 +50,7 @@ export default function CreatePoll () {
   const [duration, setDuration] = useState(30)
   const { setMessage } = useOutletContext()
   const { lang } = useParams()
-  const [requestState, setRequestState] = useState(requestStateEnum.none)
+  const [requestState, setRequestState] = useState(REQUEST_STATE.none)
   const [showSuccess, setShowSuccess] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [pendingData, setPendingData] = useState(null)
@@ -115,8 +106,7 @@ export default function CreatePoll () {
     })
   }
 
-  const HOUR_OPTIONS = [8, 12, 18, 23]
-  const DAY_OPTIONS = Array.from({ length: 7 }, (_, i) => dayjs().add(i, 'day').startOf('day'))
+  const DAY_OPTIONS = useMemo(() => Array.from({ length: 7 }, (_, i) => dayjs().add(i, 'day').startOf('day')), [])
 
   const handleDaySelect = (day) => setSelectedDay(day)
 
@@ -125,7 +115,6 @@ export default function CreatePoll () {
     const mins = target.diff(dayjs(), 'minute')
     if (mins > 0) { setDuration(mins); setCalendarAnchor(null); setSelectedDay(null) }
   }
-  const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
   const effectiveDelayMinutes = selfDestruct ? deleteDelay * 60 : null
   const navigate = useNavigate()
   useTitle({ title: t('create.pageTitle'), description: t('create.subtitle') })
@@ -205,7 +194,7 @@ export default function CreatePoll () {
       valid = false
     }
 
-    if (!valid) throw new Error(t('create.errors.fixErrors'))
+    if (!valid) throw new CError(t('create.errors.fixErrors'))
   }
 
   const handleSubmit = async (e) => {
@@ -283,7 +272,7 @@ export default function CreatePoll () {
     setShowConfirm(false)
     setTermsAccepted(false)
     try {
-      setRequestState(requestStateEnum.pending)
+      setRequestState(REQUEST_STATE.pending)
 
       if (pollType === 'quiz_session') {
         // Upload question images + option images
@@ -304,11 +293,11 @@ export default function CreatePoll () {
           return { title: q.title, explanation: q.explanation, imageUrl, options: optionsWithUploads }
         }))
         const sessionId = await createQuizSession({ title, description: description.trim() || null, questions: questionsWithUploads, durationMinutes: duration, blind, deleteDelayMinutes: effectiveDelayMinutes })
-        setRequestState(requestStateEnum.success)
+        setRequestState(REQUEST_STATE.success)
         idPoll.current = sessionId
         setShowSuccess(true)
         track('quiz_session_created', { questions: quizQuestions.length, duration })
-        setTimeout(() => setRequestState(requestStateEnum.none), 2000)
+        setTimeout(() => setRequestState(REQUEST_STATE.none), 2000)
         return
       }
 
@@ -327,7 +316,8 @@ export default function CreatePoll () {
       }))
 
       const effectivePollType = pollType === 'multiple_choice' && hasCorrectAnswer ? 'quiz' : pollType
-      createPoll({ title, options: pollType === 'rating' ? { ratingScale } : optionsWithImages, durationMinutes: duration, pollType: effectivePollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes, description: description.trim() || null }).then(async (id) => {
+      try {
+        const id = await createPoll({ title, options: pollType === 'rating' ? { ratingScale } : optionsWithImages, durationMinutes: duration, pollType: effectivePollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes, description: description.trim() || null })
         if (webhookUrl) {
           try {
             const secret = await registerWebhook({ pollId: id, url: webhookUrl })
@@ -335,16 +325,17 @@ export default function CreatePoll () {
             saveLastPoll({ id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes: duration, hasWebhook: true })
           } catch (_) { /* non-blocking */ }
         }
-        setRequestState(requestStateEnum.success)
+        setRequestState(REQUEST_STATE.success)
         idPoll.current = id
         setShowSuccess(true)
         track('poll_created', { options: optionsWithImages.length, duration, pollType: effectivePollType })
-      }).catch(() => {
-        setRequestState(requestStateEnum.error)
-        setMessage({ message: t('create.errors.createFailed'), severity: 'error' })
-      }).finally(() => {
-        setTimeout(() => setRequestState(requestStateEnum.none), 2000)
-      })
+      } catch {
+        setRequestState(REQUEST_STATE.error)
+        setMessage({ message: t('create.errors.createFailed'), severity: 'error' }
+        )
+      } finally {
+        setTimeout(() => setRequestState(REQUEST_STATE.none), 2000)
+      }
     } catch (err) {
       setMessage({ message: err.message, severity: 'error' })
     }
@@ -353,7 +344,7 @@ export default function CreatePoll () {
   return (
     <PageWrapper>
       <Paper elevation={0} variant='outlined' sx={{ width: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <LinearProgress variant='indeterminate' sx={{ visibility: requestState === requestStateEnum.pending ? 'visible' : 'hidden' }} />
+        <LinearProgress variant='indeterminate' sx={{ visibility: requestState === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />
         <Box component='form' display='flex' flexDirection='column' gap={2.5} p={3} onSubmit={handleSubmit} sx={{ overflowY: 'auto', flex: 1 }}>
           <Box>
             <Typography variant='h5' fontWeight={700}>{t('create.title')}</Typography>
@@ -668,7 +659,7 @@ export default function CreatePoll () {
                 </Box>
               </Popover>
             </Box>
-            <Button type='submit' variant='contained' color='primary' size='large' fullWidth disabled={requestState === requestStateEnum.pending}>
+            <Button type='submit' variant='contained' color='primary' size='large' fullWidth disabled={requestState === REQUEST_STATE.pending}>
               {pollType === 'quiz_session' ? t('create.createQuizBtn') : t('create.createBtn')}
             </Button>
           </Box>

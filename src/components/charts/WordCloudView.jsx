@@ -1,5 +1,5 @@
-/* eslint-disable react/prop-types */
 import { useMemo, useState, useEffect, useRef } from 'react'
+import PropTypes from 'prop-types'
 import { Box } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 
@@ -105,6 +105,12 @@ function computePositions (words, max, W, angleOffsets, obstacles = []) {
   return result
 }
 
+WordCloudView.propTypes = {
+  responses: PropTypes.arrayOf(PropTypes.shape({ response: PropTypes.string.isRequired })).isRequired,
+  width: PropTypes.number,
+  height: PropTypes.number
+}
+
 export default function WordCloudView ({ responses, width, height }) {
   const theme = useTheme()
   const containerRef = useRef(null)
@@ -192,8 +198,9 @@ export default function WordCloudView ({ responses, width, height }) {
           const color = palette[colorMapRef.current[w.text] ?? 0]
           const label = w.text.length > 16 ? w.text.slice(0, 15) + '…' : w.text
           const animation =
-            w.status === 'enter' ? 'wordIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both' :
-            w.status === 'grow'  ? 'wordGrow 0.4s ease both' : 'none'
+            w.status === 'enter'
+              ? 'wordIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both'
+              : w.status === 'grow' ? 'wordGrow 0.4s ease both' : 'none'
           return (
             <span
               key={w.text}

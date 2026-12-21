@@ -1,11 +1,11 @@
-import { Box, Button, CssBaseline, ThemeProvider, Typography, createTheme, responsiveFontSizes } from '@mui/material'
+import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/material'
 import { useEffect, useMemo } from 'react'
 import { useRouteError, Link as RouterLink, isRouteErrorResponse, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { indigo } from '@mui/material/colors'
 import QuickPollLogo, { ErrorBars } from '../components/QuickPollLogo'
 import { track } from '../utils/analytics'
 import { Add } from '@mui/icons-material'
+import { buildTheme } from '../utils/theme'
 
 function getErrorInfo (error, t) {
   if (isRouteErrorResponse(error)) {
@@ -25,12 +25,10 @@ export default function Error () {
   const error = useRouteError()
   const { lang } = useParams()
   const theme = useMemo(() => {
+    // localStorage read is intentional: i18n/ColorModeContext not available in error boundary scope
     const saved = localStorage.getItem('colorMode')
     const mode = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    return responsiveFontSizes(createTheme({
-      palette: { mode, primary: { main: indigo[600] } },
-      typography: { fontFamily: '"Inter", "Roboto", sans-serif' }
-    }))
+    return buildTheme(mode)
   }, [])
   const { status, message } = getErrorInfo(error, t)
   const isNotFound = error?.code === 15
@@ -38,6 +36,7 @@ export default function Error () {
   useEffect(() => {
     document.title = 'Error'
     track('error', { message, url: window.location.pathname })
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs once on mount; message is stable at render time
   }, [])
 
   return (

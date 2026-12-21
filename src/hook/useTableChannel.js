@@ -13,5 +13,5 @@ export default function useTableChannel (table, pollId, onUpdate) {
       .on('postgres_changes', { event: '*', schema: 'public', table, filter: `poll_id=eq.${pollId}` }, onUpdate)
       .subscribe()
     return () => supabase.removeChannel(channel)
-  }, [table, pollId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [table, pollId]) // eslint-disable-line react-hooks/exhaustive-deps -- onUpdate callback identity is intentionally excluded; callers must memoize if needed
 }

@@ -9,6 +9,7 @@ import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { isPollClosed } from '../utils/utils'
 import { getLastPolls } from '../utils/storage'
+import { timeAgo, formatTimeRemaining } from '../utils/time'
 import useColorMode from '../hook/useColorMode'
 
 const LANGUAGES = [
@@ -24,7 +25,7 @@ export default function Menu ({ openModal }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  const lastPolls = useMemo(() => getLastPolls(), [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lastPolls = useMemo(() => getLastPolls(), [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps -- location.pathname used as cache-bust key; getLastPolls reads localStorage
   const hasLastPolls = lastPolls.length > 0
   const isCreate = location.pathname === `/${lang}/create`
   const { mode, toggle } = useColorMode()
@@ -156,20 +157,7 @@ export function PollListItem ({ poll, onClick, sx }) {
   const { t } = useTranslation()
   const closed = isPollClosed(poll.createdAt, poll.durationMinutes, poll.closedAt ?? null)
 
-  const timeRemaining = () => {
-    if (closed) return null
-    const ms = poll.createdAt?.seconds
-      ? poll.createdAt.seconds * 1000
-      : typeof poll.createdAt === 'number' ? poll.createdAt : new Date(poll.createdAt).getTime()
-    const secsLeft = Math.max(0, poll.durationMinutes * 60 - Math.floor((Date.now() - ms) / 1000))
-    if (secsLeft <= 0) return null
-    if (secsLeft < 60) return t('time.secLeft', { n: secsLeft })
-    if (secsLeft < 3600) return t('time.minLeft', { n: Math.floor(secsLeft / 60) })
-    if (secsLeft < 86400) return t('time.hourLeft', { h: Math.floor(secsLeft / 3600), m: Math.floor((secsLeft % 3600) / 60) })
-    return t('time.dayLeft', { d: Math.floor(secsLeft / 86400), h: Math.floor((secsLeft % 86400) / 3600) })
-  }
-
-  const remaining = timeRemaining()
+  const remaining = formatTimeRemaining(poll, t)
 
   return (
     <ListItemButton onClick={onClick} sx={{ overflow: 'hidden', borderRadius: 2, minHeight: 52, '&:active': { bgcolor: 'action.selected' }, ...sx }}>
@@ -213,14 +201,4 @@ PollListItem.propTypes = {
   poll: PropTypes.object.isRequired,
   onClick: PropTypes.func.isRequired,
   sx: PropTypes.object
-}
-
-function timeAgo (timestamp, t) {
-  const ms = timestamp?.seconds
-    ? timestamp.seconds * 1000
-    : typeof timestamp === 'number' ? timestamp : new Date(timestamp).getTime()
-  const mins = Math.floor((Date.now() - ms) / 60000)
-  if (mins < 1) return t('time.justNow')
-  if (mins < 60) return t('time.minsAgo', { n: mins })
-  return t('time.hoursAgo', { n: Math.floor(mins / 60) })
 }

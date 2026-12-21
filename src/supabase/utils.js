@@ -1,6 +1,7 @@
 import { supabase } from './init'
 import CError from '../error/Error'
 import { saveLastPoll, getLastPolls } from '../utils/storage'
+import { ERROR_CODES, QUIZ_SESSION_ALLOWED_DURATIONS } from '../const/Const'
 
 async function ensureAuth () {
   const { data: { session } } = await supabase.auth.getSession()
@@ -36,15 +37,15 @@ function dedupeOptions (options) {
 
 async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null, description = null }) {
   title = title.trim()
-  if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid poll data')
-  if (blind && deleteDelayMinutes === 0) throw CError.fromCode(17, 'Blind poll requires a delete delay')
+  if (title.length < 3 || title.length > 200) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll data')
+  if (blind && deleteDelayMinutes === 0) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Blind poll requires a delete delay')
 
   const base = { title, description: description || null, anonymous, duration_minutes: durationMinutes, poll_type: pollType, blind, delete_delay_minutes: deleteDelayMinutes }
 
   if (pollType === 'multiple_choice' || pollType === 'quiz') {
     const unique = dedupeOptions(options)
-    if (unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
-    if (pollType === 'quiz' && !unique.some(o => o.is_correct)) throw CError.fromCode(17, 'Quiz requires a correct answer')
+    if (unique.length < 2) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll data')
+    if (pollType === 'quiz' && !unique.some(o => o.is_correct)) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Quiz requires a correct answer')
     const pollId = await insertPoll(base)
     await insertOptions(pollId, unique)
     saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
@@ -59,7 +60,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 
   if (pollType === 'rating') {
     const scale = options?.ratingScale ?? 5
-    if (![5, 10].includes(scale)) throw CError.fromCode(17, 'Invalid rating scale')
+    if (![5, 10].includes(scale)) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid rating scale')
     const pollId = await insertPoll({ ...base, rating_scale: scale })
     saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
     return pollId
@@ -67,14 +68,14 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 
   if (pollType === 'ranking') {
     const unique = dedupeOptions(options)
-    if (unique.length < 2) throw CError.fromCode(17, 'Invalid poll data')
+    if (unique.length < 2) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll data')
     const pollId = await insertPoll(base)
     await insertOptions(pollId, unique)
     saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
     return pollId
   }
 
-  throw CError.fromCode(17, 'Invalid poll type')
+  throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll type')
 }
 
 async function getPoll (id) {
@@ -83,7 +84,7 @@ async function getPoll (id) {
     .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes, rating_scale, image_url, explanation, session_id')
     .eq('id', id)
     .single()
-  if (error || !data) throw CError.fromCode(15)
+  if (error || !data) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND)
   return {
     ...data,
     createdAt: { seconds: new Date(data.created_at).getTime() / 1000 },
@@ -107,7 +108,7 @@ async function getOptions (id) {
     .from('options')
     .select('id, title, image, color, is_correct')
     .eq('poll_id', id)
-  if (error) throw CError.fromCode(15)
+  if (error) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND)
   if (!opts?.length) return []
 
   const { data: userVotes } = await supabase
@@ -136,7 +137,7 @@ async function setVote ({ voteId, pollId }) {
     { onConflict: 'poll_id,user_id' }
   )
   if (error) {
-    if (error.code === '42501') throw CError.fromCode(16)
+    if (error.code === '42501') throw CError.fromCode(ERROR_CODES.POLL_CLOSED)
     throw CError.fromError(error)
   }
 
@@ -171,7 +172,7 @@ async function extendPoll (pollId, extraMinutes) {
     .eq('id', pollId)
     .eq('author_id', user.id)
     .single()
-  if (fetchError || !poll) throw CError.fromCode(15)
+  if (fetchError || !poll) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND)
   const { error } = await supabase
     .from('polls')
     .update({ duration_minutes: poll.duration_minutes + extraMinutes })
@@ -203,14 +204,14 @@ async function getWordResponses (pollId) {
 
 async function setWordResponse ({ pollId, response }) {
   const trimmed = response.trim()
-  if (!trimmed || trimmed.length > 50) throw CError.fromCode(17, 'Invalid response')
+  if (!trimmed || trimmed.length > 50) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid response')
   const user = await ensureAuth()
   const { error } = await supabase.from('word_responses').upsert(
     { poll_id: pollId, user_id: user.id, response: trimmed },
     { onConflict: 'poll_id,user_id' }
   )
   if (error) {
-    if (error.code === '42501') throw CError.fromCode(16)
+    if (error.code === '42501') throw CError.fromCode(ERROR_CODES.POLL_CLOSED)
     throw CError.fromError(error)
   }
 }
@@ -233,7 +234,7 @@ async function setRankingResponse ({ pollId, orderedOptionIds }) {
   const rows = orderedOptionIds.map((optionId, i) => ({ poll_id: pollId, user_id: user.id, option_id: optionId, position: i + 1 }))
   const { error } = await supabase.from('ranking_responses').insert(rows)
   if (error) {
-    if (error.code === '42501') throw CError.fromCode(16)
+    if (error.code === '42501') throw CError.fromCode(ERROR_CODES.POLL_CLOSED)
     throw CError.fromError(error)
   }
 }
@@ -250,24 +251,22 @@ async function getRatingResponses (pollId) {
 }
 
 async function setRatingResponse ({ pollId, value }) {
-  if (!Number.isInteger(value) || value < 1 || value > 10) throw CError.fromCode(17, 'Invalid rating value')
+  if (!Number.isInteger(value) || value < 1 || value > 10) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid rating value')
   const user = await ensureAuth()
   const { error } = await supabase.from('rating_responses').upsert(
     { poll_id: pollId, user_id: user.id, value },
     { onConflict: 'poll_id,user_id' }
   )
   if (error) {
-    if (error.code === '42501') throw CError.fromCode(16)
+    if (error.code === '42501') throw CError.fromCode(ERROR_CODES.POLL_CLOSED)
     throw CError.fromError(error)
   }
 }
 
 async function createQuizSession ({ title, description, questions, durationMinutes = 30, blind = false, deleteDelayMinutes = null }) {
-  if (title.length < 3 || title.length > 200) throw CError.fromCode(17, 'Invalid title')
-  if (!questions || questions.length < 1) throw CError.fromCode(17, 'At least one question required')
-  const ALLOWED = [15, 30, 60, 360, 1440]
-  // polls inside a session use the nearest allowed value — the real timer lives in quiz_sessions
-  const safeDuration = ALLOWED.reduce((prev, curr) => Math.abs(curr - durationMinutes) < Math.abs(prev - durationMinutes) ? curr : prev)
+  if (title.length < 3 || title.length > 200) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid title')
+  if (!questions || questions.length < 1) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'At least one question required')
+  const safeDuration = QUIZ_SESSION_ALLOWED_DURATIONS.reduce((prev, curr) => Math.abs(curr - durationMinutes) < Math.abs(prev - durationMinutes) ? curr : prev)
 
   const user = await ensureAuth()
 
@@ -314,7 +313,7 @@ async function getQuizSession (id) {
     .select('id, title, description, author_id, duration_minutes, blind, delete_delay_minutes, poll_ids, created_at, closed_at')
     .eq('id', id)
     .single()
-  if (error || !data) throw CError.fromCode(15)
+  if (error || !data) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND)
   return {
     ...data,
     createdAt: { seconds: new Date(data.created_at).getTime() / 1000 },
@@ -327,38 +326,46 @@ async function getQuizSession (id) {
 }
 
 async function getQuizSessionStats (pollIds) {
-  // Get all votes for all questions in the session
-  const { data: votes, error } = await supabase
-    .from('votes')
-    .select('poll_id, user_id, option_id')
-    .in('poll_id', pollIds)
-  if (error) return { completions: 0, avgScore: null }
+  try {
+    const { data: votes, error } = await supabase
+      .from('votes')
+      .select('poll_id, user_id, option_id')
+      .in('poll_id', pollIds)
+    if (error) return { completions: 0, userVotes: {} }
 
-  // A user completed the quiz if they voted in all questions
-  const userVotes = {}
-  votes?.forEach(v => {
-    if (!userVotes[v.user_id]) userVotes[v.user_id] = {}
-    userVotes[v.user_id][v.poll_id] = v.option_id
-  })
+    const userVotes = {}
+    votes?.forEach(v => {
+      if (!userVotes[v.user_id]) userVotes[v.user_id] = {}
+      userVotes[v.user_id][v.poll_id] = v.option_id
+    })
 
-  const completedUsers = Object.values(userVotes).filter(uv => pollIds.every(pid => uv[pid]))
-  const completions = completedUsers.length
-
-  // For avg score we need to know which options are correct per poll
-  // We already have that in the questions loaded by the loader, so just return raw votes
-  return { completions, userVotes }
+    const completions = Object.values(userVotes).filter(uv => pollIds.every(pid => uv[pid])).length
+    return { completions, userVotes }
+  } catch {
+    return { completions: 0, userVotes: {} }
+  }
 }
 
 async function getRankingOptions (pollId) {
-  const { data: opts } = await supabase.from('options').select('id, title, image, color').eq('poll_id', pollId)
-  return opts ?? []
+  try {
+    const { data: opts, error } = await supabase.from('options').select('id, title, image, color').eq('poll_id', pollId)
+    if (error) throw CError.fromError(error)
+    return opts ?? []
+  } catch (err) {
+    throw CError.fromError(err)
+  }
 }
 
 async function getVotesByPollIds (pollIds) {
-  const { data: votes } = await supabase.from('votes').select('poll_id, user_id, option_id').in('poll_id', pollIds)
-  const map = {}
-  votes?.forEach(v => { if (!map[v.user_id]) map[v.user_id] = {}; map[v.user_id][v.poll_id] = v.option_id })
-  return map
+  try {
+    const { data: votes, error } = await supabase.from('votes').select('poll_id, user_id, option_id').in('poll_id', pollIds)
+    if (error) throw CError.fromError(error)
+    const map = {}
+    votes?.forEach(v => { if (!map[v.user_id]) map[v.user_id] = {}; map[v.user_id][v.poll_id] = v.option_id })
+    return map
+  } catch (err) {
+    throw CError.fromError(err)
+  }
 }
 
 async function getQuizPresenterState (sessionId) {
@@ -392,7 +399,7 @@ async function closeQuizSession (sessionId, pollIds) {
     .select('id')
     .single()
   if (error) throw CError.fromError(error)
-  if (!data) throw new Error(`closeQuizSession: no row updated — user ${user.id} is not author of session ${sessionId}`)
+  if (!data) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND, `closeQuizSession: no row updated — user ${user.id} is not author of session ${sessionId}`)
 }
 
 async function registerWebhook ({ pollId, url }) {
@@ -405,11 +412,4 @@ async function registerWebhook ({ pollId, url }) {
   return data.secret
 }
 
-const requestStateEnum = {
-  none: 'none',
-  pending: 'pending',
-  success: 'success',
-  error: 'error'
-}
-
-export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, getRankingOptions, closePoll, extendPoll, registerWebhook, createQuizSession, getQuizSession, getQuizSessionStats, getQuizPresenterState, setQuizPresenterState, closeQuizSession, getVotesByPollIds, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, getRankingOptions, closePoll, extendPoll, registerWebhook, createQuizSession, getQuizSession, getQuizSessionStats, getQuizPresenterState, setQuizPresenterState, closeQuizSession, getVotesByPollIds }

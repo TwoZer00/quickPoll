@@ -21,7 +21,7 @@ export default function useVoteCounts (pollId, options) {
       data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id]++ })
       setVoteCounts(counts)
       bufferRef.current = counts
-    })
+    }).catch(() => {})
   }, [pollId]) // eslint-disable-line react-hooks/exhaustive-deps -- options intentionally excluded, tracked via optionsRef
 
   useEffect(() => {
@@ -67,13 +67,17 @@ export default function useVoteCounts (pollId, options) {
   }, [pollId])
 
   const refresh = async () => {
-    const { data } = await supabase.from('votes').select('option_id').eq('poll_id', pollId)
-    if (!data) return
-    const counts = {}
-    optionsRef.current.forEach(o => { counts[o.id] = 0 })
-    data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id]++ })
-    bufferRef.current = counts
-    setVoteCounts(counts)
+    try {
+      const { data } = await supabase.from('votes').select('option_id').eq('poll_id', pollId)
+      if (!data) return
+      const counts = {}
+      optionsRef.current.forEach(o => { counts[o.id] = 0 })
+      data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id]++ })
+      bufferRef.current = counts
+      setVoteCounts(counts)
+    } catch (e) {
+      console.warn('[useVoteCounts] refresh failed', e.message)
+    }
   }
 
   const applyOptimistic = (oldId, newId) => {

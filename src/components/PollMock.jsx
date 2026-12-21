@@ -1,10 +1,9 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { Box, Button, Paper, Switch, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import TimeRemain from './poll/TimeRemain'
 import OptionsList from './poll/OptionsList'
-const MOCK_DURATION_MINUTES = 30
-const MOCK_DURATION_SECONDS = MOCK_DURATION_MINUTES * 60
+import { POLL_DURATION_MINUTES, POLL_DURATION_SECONDS } from '../const/Const'
 
 const STORAGE_KEY = 'quickpoll_mock'
 const POLL_ID = 'mock'
@@ -16,7 +15,7 @@ function loadStorage () {
 function initCreatedAt () {
   const stored = loadStorage()
   const now = Date.now() / 1000
-  if (stored.createdAt && (now - stored.createdAt) < MOCK_DURATION_SECONDS) return stored.createdAt
+  if (stored.createdAt && (now - stored.createdAt) < POLL_DURATION_SECONDS) return stored.createdAt
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, createdAt: now }))
   return now
 }
@@ -49,7 +48,7 @@ function useMockVoteCounts (options, resetKey) {
 
   useEffect(() => {
     const t = setInterval(() => {
-      const remaining = MOCK_DURATION_SECONDS - (Date.now() / 1000 - loadStorage().createdAt)
+      const remaining = POLL_DURATION_SECONDS - (Date.now() / 1000 - loadStorage().createdAt)
       if (remaining <= 0) return
       const total = options.reduce((s, o) => s + WEIGHTS[o.id], 0)
       let r = Math.random() * total
@@ -82,7 +81,7 @@ export default function PollMock () {
   const BASE_OPTIONS = withImages ? OPTIONS_WITH_IMAGES : OPTIONS_NO_IMAGES
   const { voteCounts, applyOptimistic } = useMockVoteCounts(BASE_OPTIONS, resetKey)
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
     const t = initCreatedAt()
     setCreatedAt(t)
@@ -90,13 +89,13 @@ export default function PollMock () {
     setOption(null)
     setViewMode('bars')
     setResetKey(k => k + 1)
-  }
+  }, [])
 
   useEffect(() => {
     if (duration === 0) handleReset()
-  }, [duration])
+  }, [duration, handleReset])
 
-  const poll = { id: POLL_ID, title: t('mock.title'), createdAt: { seconds: createdAt }, closed: false }
+  const poll = { id: POLL_ID, title: t('mock.title'), createdAt: { seconds: createdAt }, closed: false, durationMinutes: POLL_DURATION_MINUTES }
   const options = BASE_OPTIONS.map(o => ({ ...o, voted: o.id === voted }))
 
   const handleVote = () => {
@@ -112,7 +111,7 @@ export default function PollMock () {
     <Paper elevation={0} variant='outlined' sx={{ width: '100%', maxWidth: 480, maxHeight: { xs: 'none', md: 560 }, overflow: 'hidden', userSelect: 'none', display: 'flex', flexDirection: 'column' }}>
       <Box p={2.5} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, minHeight: 0 }}>
         <Typography variant='h6' fontWeight={600}>{poll.title}</Typography>
-        <TimeRemain duration={duration} setDuration={setDuration} date={createdAt * 1000} durationMinutes={MOCK_DURATION_MINUTES} />
+        <TimeRemain duration={duration} setDuration={setDuration} date={createdAt * 1000} durationMinutes={POLL_DURATION_MINUTES} />
         <OptionsList
           poll={poll}
           options={options}

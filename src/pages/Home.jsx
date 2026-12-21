@@ -1,4 +1,5 @@
 import { Box, Button, Divider, Stack, Typography } from '@mui/material'
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Add, BoltRounded, BarChartRounded, EmojiEventsRounded } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
@@ -11,11 +12,11 @@ export default function Home () {
   const { lang } = useParams()
   useTitle({ title: t('home.title'), description: t('home.subtitle') })
 
-  const features = [
+  const features = useMemo(() => [
     { icon: <BoltRounded />, label: t('home.features.anonymous.label'), desc: t('home.features.anonymous.desc') },
     { icon: <BarChartRounded />, label: t('home.features.blind.label'), desc: t('home.features.blind.desc') },
     { icon: <EmojiEventsRounded />, label: t('home.features.selfDestruct.label'), desc: t('home.features.selfDestruct.desc') }
-  ]
+  ], [t])
 
   return (
     <PageWrapper maxWidth='md' sx={{ alignItems: 'center', justifyContent: { xs: 'flex-start', md: 'center' } }}>

@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import en from './en'
 import es from './es'
+import { SUPPORTED_LANGS } from '../const/Const'
 
 i18n
   .use(LanguageDetector)
@@ -10,7 +11,7 @@ i18n
   .init({
     resources: { en: { translation: en }, es: { translation: es } },
     fallbackLng: 'en',
-    supportedLngs: ['en', 'es'],
+    supportedLngs: SUPPORTED_LANGS,
     detection: { order: ['localStorage', 'navigator'], caches: ['localStorage'] },
     interpolation: { escapeValue: false }
   })

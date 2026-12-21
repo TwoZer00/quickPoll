@@ -58,15 +58,14 @@ export default function QuestionModal ({ open, onClose, onSave, editingQuestion,
   }
 
   const handleSave = () => {
-    const qNum = editingQuestion ? '?' : '?'
     if (!title.trim() || title.trim().length < 3) {
-      setMessage({ message: t('create.errors.quizQuestionNeedTitle', { n: qNum }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNeedTitle', { n: '?' }), severity: 'error' }); return
     }
     if (options.filter(o => o.value?.trim()).length < 2) {
-      setMessage({ message: t('create.errors.quizQuestionNeedOptions', { n: qNum }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNeedOptions', { n: '?' }), severity: 'error' }); return
     }
     if (!options.some(o => o.is_correct)) {
-      setMessage({ message: t('create.errors.quizQuestionNoCorrect', { n: qNum }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNoCorrect', { n: '?' }), severity: 'error' }); return
     }
     onSave({
       uid: editingQuestion?.uid ?? crypto.randomUUID(),

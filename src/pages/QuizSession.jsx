@@ -3,7 +3,8 @@ import { Box, Button, Chip, Divider, IconButton, LinearProgress, Paper, Skeleton
 import { Add, CheckCircle, Cancel, Download, ExpandMore, ExpandLess, Slideshow } from '@mui/icons-material'
 import { useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { setVote, requestStateEnum } from '../supabase/utils'
+import { setVote } from '../supabase/utils'
+import { REQUEST_STATE } from '../const/Const'
 import useQuizPresenterSync from '../hook/useQuizPresenterSync'
 import { track } from '../utils/analytics'
 import useTitle from '../hook/useTitle'
@@ -17,27 +18,26 @@ import { ZoomableImage } from '../components/ImageLightbox'
 import dayjs from 'dayjs'
 import { exportQuizSessionCSV } from '../utils/export'
 
-function QuestionCard ({ question, questionIndex, total, blind, sessionClosed, onAnswer, previousAnswer, timeLeft }) {
+function QuestionCard ({ question, questionIndex, total, blind, sessionClosed, onAnswer, previousAnswer, timeLeft, setMessage }) {
   const { t } = useTranslation()
   const previousVote = (question.options ?? []).find(o => o.voted)?.id ?? null
   const [selected, setSelected] = useState(previousVote)
   const [submitted, setSubmitted] = useState(!!previousAnswer)
-  const [state, setState] = useState(requestStateEnum.none)
-  const { setMessage } = useOutletContext()
+  const [state, setState] = useState(REQUEST_STATE.none)
   const isCorrect = previousAnswer ? previousAnswer.correct : (question.options ?? []).find(o => o.id === selected)?.is_correct
   const timesUp = timeLeft === 0
 
   const handleSubmit = async () => {
     if (!selected || timesUp) return
-    setState(requestStateEnum.pending)
+    setState(REQUEST_STATE.pending)
     try {
       await setVote({ voteId: selected, pollId: question.id })
       track('poll_voted', { pollId: question.id, pollType: 'quiz' })
-      setState(requestStateEnum.success)
+      setState(REQUEST_STATE.success)
       setSubmitted(true)
     } catch (error) {
       setMessage({ message: error.message, severity: 'error' })
-      setState(requestStateEnum.error)
+      setState(REQUEST_STATE.error)
     }
   }
 
@@ -111,7 +111,7 @@ function QuestionCard ({ question, questionIndex, total, blind, sessionClosed, o
         )}
         {!submitted
           ? (
-            <Button variant='contained' fullWidth onClick={handleSubmit} disabled={!selected || state === requestStateEnum.pending || timesUp}>
+            <Button variant='contained' fullWidth onClick={handleSubmit} disabled={!selected || state === REQUEST_STATE.pending || timesUp}>
               {t('poll.vote')}
             </Button>
             )
@@ -121,7 +121,7 @@ function QuestionCard ({ question, questionIndex, total, blind, sessionClosed, o
             </Button>
             )}
       </Box>
-      <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
+      <LinearProgress variant='indeterminate' sx={{ visibility: state === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />
     </Box>
   )
 }
@@ -133,7 +133,8 @@ QuestionCard.propTypes = {
   sessionClosed: PropTypes.bool.isRequired,
   onAnswer: PropTypes.func.isRequired,
   previousAnswer: PropTypes.object,
-  timeLeft: PropTypes.number
+  timeLeft: PropTypes.number,
+  setMessage: PropTypes.func.isRequired
 }
 
 function ScoreScreen ({ score, total, questions, answers, blind, stats, sessionClosed, createdAt, durationMinutes, closedAt, duration, setDuration, title }) {
@@ -249,6 +250,7 @@ export default function QuizSession () {
   const { t } = useTranslation()
   const { lang } = useParams()
   const navigate = useNavigate()
+  const { setMessage } = useOutletContext()
   const [duration, setDuration] = useState()
   const authorId = useCurrentUserId()
   const isAuthor = authorId === data.author_id
@@ -349,6 +351,7 @@ export default function QuizSession () {
               onAnswer={handleAnswer}
               previousAnswer={answers[currentIndex] ?? null}
               timeLeft={presenterTimeLeft}
+              setMessage={setMessage}
             />
             )}
         {!done && (

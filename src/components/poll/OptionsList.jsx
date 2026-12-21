@@ -9,15 +9,14 @@ import Option from './Option'
 import PieChartView from '../charts/PieChartView'
 import BarChartView from '../charts/BarChartView'
 import FadeScroll from '../FadeScroll'
-
-const VALID_VIEWS = ['vote', 'bars', 'pie']
+import { POLL_VIEW_OPTIONS } from '../../const/Const'
 
 const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
   const preview = import.meta.env.DEV && searchParams.get('preview') === '1'
-  const [viewMode, setViewMode] = useState(VALID_VIEWS.includes(paramView) ? paramView : initialView ?? (poll.closed ? 'bars' : 'vote'))
+  const [viewMode, setViewMode] = useState(POLL_VIEW_OPTIONS.includes(paramView) ? paramView : initialView ?? (poll.closed ? 'bars' : 'vote'))
   const total = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
   const coloredOptions = useMemo(() => assignColors(options), [options])
   const showResult = preview || forceShowResult || coloredOptions.some(option => option.voted) || poll.closed
@@ -39,7 +38,7 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
       const raf = requestAnimationFrame(() => setPieMounted(true))
       return () => cancelAnimationFrame(raf)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only trigger on viewMode change; pieMounted intentionally excluded to avoid re-running after mount
   }, [viewMode])
 
   useEffect(() => {
@@ -47,7 +46,7 @@ const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableU
       const raf = requestAnimationFrame(() => setBarsMounted(true))
       return () => cancelAnimationFrame(raf)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only trigger on viewMode change; barsMounted intentionally excluded to avoid re-running after mount
   }, [viewMode])
 
   const handleViewChange = (_, v) => {

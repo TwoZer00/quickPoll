@@ -11,20 +11,28 @@ export default function usePollControls (id, { onClose, onExtend, setMessage } =
   const [confirmExtend, setConfirmExtend] = useState(false)
 
   const handleClosePoll = async () => {
-    await closePoll(id)
-    const polls = getLastPolls()
-    const p = polls.find(p => p.id === id)
-    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
-    setMessage?.({ message: t('poll.closedByAuthor'), severity: 'info' })
-    setConfirmClose(false)
-    onClose?.()
+    try {
+      await closePoll(id)
+      const polls = getLastPolls()
+      const p = polls.find(p => p.id === id)
+      if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
+      setMessage?.({ message: t('poll.closedByAuthor'), severity: 'info' })
+      setConfirmClose(false)
+      onClose?.()
+    } catch (err) {
+      setMessage?.({ message: err.message, severity: 'error' })
+    }
   }
 
   const handleExtendPoll = async (mins) => {
-    await extendPoll(id, mins)
-    setConfirmExtend(false)
-    setMessage?.({ message: t('poll.extendSuccess'), severity: 'success' })
-    onExtend?.(mins)
+    try {
+      await extendPoll(id, mins)
+      setConfirmExtend(false)
+      setMessage?.({ message: t('poll.extendSuccess'), severity: 'success' })
+      onExtend?.(mins)
+    } catch (err) {
+      setMessage?.({ message: err.message, severity: 'error' })
+    }
   }
 
   return {

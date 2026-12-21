@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types, react/jsx-closing-tag-location */
 import { useEffect, useRef, useState } from 'react'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
@@ -83,16 +82,20 @@ const PieChartView = ({ options, voteCounts, size = DEFAULT_SIZE }) => {
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
           {h
-            ? <>
-              {h.image
-                ? <img src={h.image} alt={h.title} style={{ width: size * 0.32, height: size * 0.32, borderRadius: 8, objectFit: 'cover' }} />
-                : <span style={{ fontSize: size * 0.1, fontWeight: 700, color: h.color }}>{Math.round(h.fraction * 100)}%</span>}
-              {!h.image && <span style={{ fontSize: size * 0.055, color: '#888', maxWidth: size * 0.4, textAlign: 'center', lineHeight: 1.2 }}>{h.title}</span>}
-            </>
-            : <>
-              <span style={{ fontSize: size * 0.12, fontWeight: 700 }}>{total}</span>
-              <span style={{ fontSize: size * 0.055, color: '#888' }}>{t('chart.votes')}</span>
-            </>}
+            ? (
+              <>
+                {h.image
+                  ? <img src={h.image} alt={h.title} style={{ width: size * 0.32, height: size * 0.32, borderRadius: 8, objectFit: 'cover' }} />
+                  : <span style={{ fontSize: size * 0.1, fontWeight: 700, color: h.color }}>{Math.round(h.fraction * 100)}%</span>}
+                {!h.image && <span style={{ fontSize: size * 0.055, color: '#888', maxWidth: size * 0.4, textAlign: 'center', lineHeight: 1.2 }}>{h.title}</span>}
+              </>
+              )
+            : (
+              <>
+                <span style={{ fontSize: size * 0.12, fontWeight: 700 }}>{total}</span>
+                <span style={{ fontSize: size * 0.055, color: '#888' }}>{t('chart.votes')}</span>
+              </>
+              )}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 0, maxHeight: size, overflowY: 'auto', overflowX: 'hidden', paddingRight: 4, scrollbarWidth: 'thin', scrollbarColor: 'rgba(128,128,128,0.25) transparent' }}>

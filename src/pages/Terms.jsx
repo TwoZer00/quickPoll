@@ -12,7 +12,12 @@ export default function Terms () {
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en'
 
   useEffect(() => {
-    fetch(lang === 'es' ? '/tos.es.md' : '/tos.md').then(r => r.text()).then(setContent)
+    const controller = new AbortController()
+    fetch(lang === 'es' ? '/tos.es.md' : '/tos.md', { signal: controller.signal })
+      .then(r => r.text())
+      .then(setContent)
+      .catch(() => {})
+    return () => controller.abort()
   }, [lang])
 
   return (

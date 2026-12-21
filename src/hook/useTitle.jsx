@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
+import { SUPPORTED_LANGS } from '../const/Const'
 
 const BASE_URL = 'https://quickpoll.twozer00.dev'
-const SUPPORTED_LANGS = ['en', 'es']
 
 function setMeta (name, content) {
   const el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`)

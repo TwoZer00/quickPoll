@@ -12,7 +12,12 @@ export default function Privacy () {
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en'
 
   useEffect(() => {
-    fetch(lang === 'es' ? '/pp.es.md' : '/pp.md').then(r => r.text()).then(setContent)
+    const controller = new AbortController()
+    fetch(lang === 'es' ? '/pp.es.md' : '/pp.md', { signal: controller.signal })
+      .then(r => r.text())
+      .then(setContent)
+      .catch(() => {})
+    return () => controller.abort()
   }, [lang])
 
   return (

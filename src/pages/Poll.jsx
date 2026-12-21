@@ -1,10 +1,10 @@
 import { useLoaderData, useOutletContext, useParams, useSearchParams, Link } from 'react-router-dom'
-import { Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { Box, Button, Chip, CircularProgress, IconButton, LinearProgress, Paper, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 import { Add, CloudOutlined, FormatListBulleted, HowToVote, RemoveCircle, DeleteForever as DeleteForeverIcon, LockOutlined, MoreTime } from '@mui/icons-material'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@mui/material/styles'
-import { getResults, setVote, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, closePoll, extendPoll, requestStateEnum } from '../supabase/utils'
+import { getResults, setVote, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, requestStateEnum } from '../supabase/utils'
 import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
 import useTitle from '../hook/useTitle'
@@ -13,12 +13,14 @@ import OptionsList, { useVoteCounts } from '../components/poll/OptionsList'
 import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
-import { saveLastPoll, getLastPolls } from '../utils/storage'
+import { supabase } from '../supabase/init'
 import usePullToRefresh from '../hook/usePullToRefresh'
 import WordCloudView from '../components/charts/WordCloudView'
 import CollapsibleDescription from '../components/CollapsibleDescription'
-import { supabase } from '../supabase/init'
 import PropTypes from 'prop-types'
+import usePollClosed from '../hook/usePollClosed'
+import usePollControls from '../hook/usePollControls'
+import PollControlDialogs from '../components/poll/PollControlDialogs'
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -67,29 +69,13 @@ function WordCloudPoll ({ data, id }) {
   const [input, setInput] = useState('')
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [view, setView] = useState('cloud')
   const [authorId, setAuthorId] = useState(null)
   useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
   const isAuthorResolved = authorId === data.author_id
-  const [confirmClose, setConfirmClose] = useState(false)
-  const [confirmExtend, setConfirmExtend] = useState(false)
-  const EXTEND_OPTIONS = [15, 30, 60]
+  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
 
-  const handleExtendPoll = async (mins) => {
-    await extendPoll(id, mins)
-    setConfirmExtend(false)
-    setMessage({ message: t('poll.extendSuccess'), severity: 'success' })
-  }
-  const handleClosePoll = async () => {
-    await closePoll(id)
-    setClosed(true)
-    const polls = getLastPolls()
-    const p = polls.find(p => p.id === id)
-    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
-    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' })
-    setConfirmClose(false)
-  }
   useEffect(() => {
     getWordResponses(id).then(({ responses, userResponse }) => {
       setResponses(responses)
@@ -104,14 +90,8 @@ function WordCloudPoll ({ data, id }) {
       }).subscribe()
     return () => supabase.removeChannel(channel)
   }, [id])
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close_wc:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!input.trim()) return
@@ -134,8 +114,8 @@ function WordCloudPoll ({ data, id }) {
           <Stack direction='row' alignItems='center' gap={1}>
             {isAuthorResolved && !closed && (
               <>
-                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
-                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
+                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
+                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
             <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
@@ -170,22 +150,10 @@ function WordCloudPoll ({ data, id }) {
           : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
       </Box>
       <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
-      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
-        <DialogContent><Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button>
-          <Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
-          <Stack direction='row' gap={1}>{EXTEND_OPTIONS.map(m => <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>)}</Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button></DialogActions>
-      </Dialog>
+      <PollControlDialogs
+        confirmClose={controls.confirmClose} onCancelClose={() => controls.setConfirmClose(false)} onConfirmClose={controls.handleClosePoll}
+        confirmExtend={controls.confirmExtend} onCancelExtend={() => controls.setConfirmExtend(false)} onConfirmExtend={controls.handleExtendPoll}
+      />
     </Box>
   )
 }
@@ -217,11 +185,9 @@ function RankingPoll ({ data, id }) {
   const [submitted, setSubmitted] = useState(false)
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [authorId, setAuthorId] = useState(null)
-  const [confirmClose, setConfirmClose] = useState(false)
-  const [confirmExtend, setConfirmExtend] = useState(false)
-  const EXTEND_OPTIONS = [15, 30, 60]
+  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
@@ -242,24 +208,7 @@ function RankingPoll ({ data, id }) {
       }).subscribe()
     return () => supabase.removeChannel(channel)
   }, [id])
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close_ranking:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-  const handleClosePoll = async () => {
-    await closePoll(id)
-    setClosed(true)
-    const polls = getLastPolls()
-    const p = polls.find(p => p.id === id)
-    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
-    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' })
-    setConfirmClose(false)
-  }
-  const handleExtendPoll = async (mins) => { await extendPoll(id, mins); setConfirmExtend(false); setMessage({ message: t('poll.extendSuccess'), severity: 'success' }) }
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return
     setItems(prev => arrayMove(prev, prev.findIndex(o => o.id === active.id), prev.findIndex(o => o.id === over.id)))
@@ -293,8 +242,8 @@ function RankingPoll ({ data, id }) {
           <Stack direction='row' alignItems='center' gap={1}>
             {isAuthorResolved && !closed && (
               <>
-                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
-                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
+                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
+                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
             <ShareMenu setMessage={setMessage} poll={data} options={opts} voteCounts={{}} responses={[]} rankingResponses={responses} />
@@ -331,19 +280,10 @@ function RankingPoll ({ data, id }) {
           : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
       </Box>
       <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
-      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
-        <DialogContent><Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button><Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button></DialogActions>
-      </Dialog>
-      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
-          <Stack direction='row' gap={1}>{EXTEND_OPTIONS.map(m => <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>)}</Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button></DialogActions>
-      </Dialog>
+      <PollControlDialogs
+        confirmClose={controls.confirmClose} onCancelClose={() => controls.setConfirmClose(false)} onConfirmClose={controls.handleClosePoll}
+        confirmExtend={controls.confirmExtend} onCancelExtend={() => controls.setConfirmExtend(false)} onConfirmExtend={controls.handleExtendPoll}
+      />
     </Box>
   )
 }
@@ -357,11 +297,9 @@ function RatingPoll ({ data, id }) {
   const [hovered, setHovered] = useState(null)
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [authorId, setAuthorId] = useState(null)
-  const [confirmClose, setConfirmClose] = useState(false)
-  const [confirmExtend, setConfirmExtend] = useState(false)
-  const EXTEND_OPTIONS = [15, 30, 60]
+  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
   useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
@@ -376,21 +314,7 @@ function RatingPoll ({ data, id }) {
       }).subscribe()
     return () => supabase.removeChannel(channel)
   }, [id])
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close_rating:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-  const handleClosePoll = async () => {
-    await closePoll(id); setClosed(true)
-    const polls = getLastPolls(); const p = polls.find(p => p.id === id)
-    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
-    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' }); setConfirmClose(false)
-  }
-  const handleExtendPoll = async (mins) => { await extendPoll(id, mins); setConfirmExtend(false); setMessage({ message: t('poll.extendSuccess'), severity: 'success' }) }
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleSubmit = async (value) => {
     setState(requestStateEnum.pending)
     try { await setRatingResponse({ pollId: id, value }); setUserResponse(value); track('poll_voted', { pollId: id, pollType: 'rating' }); setState(requestStateEnum.success) } catch (error) { setMessage({ message: t(`errors.${error.code}`) || error.message, severity: 'error' }); setState(requestStateEnum.error) }
@@ -407,8 +331,8 @@ function RatingPoll ({ data, id }) {
           <Stack direction='row' alignItems='center' gap={1}>
             {isAuthorResolved && !closed && (
               <>
-                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
-                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
+                <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
+                <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
             <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={[]} ratingResponses={responses} />
@@ -459,19 +383,10 @@ function RatingPoll ({ data, id }) {
           : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
       </Box>
       <LinearProgress variant='indeterminate' sx={{ visibility: state === requestStateEnum.pending ? 'visible' : 'hidden' }} />
-      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
-        <DialogContent><Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button><Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button></DialogActions>
-      </Dialog>
-      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
-          <Stack direction='row' gap={1}>{EXTEND_OPTIONS.map(m => <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>)}</Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button></DialogActions>
-      </Dialog>
+      <PollControlDialogs
+        confirmClose={controls.confirmClose} onCancelClose={() => controls.setConfirmClose(false)} onConfirmClose={controls.handleClosePoll}
+        confirmExtend={controls.confirmExtend} onCancelExtend={() => controls.setConfirmExtend(false)} onConfirmExtend={controls.handleExtendPoll}
+      />
     </Box>
   )
 }
@@ -508,24 +423,7 @@ export default function Poll () {
   useEffect(() => { scrollRef.current = document.getElementById('main-content') }, [])
   const { refreshing } = usePullToRefresh(refresh, scrollRef)
   useTitle({ title: data?.title || 'Poll', description: t('poll.voteOn', { title: data?.title || '' }) })
-  const [confirmClose, setConfirmClose] = useState(false)
-  const [confirmExtend, setConfirmExtend] = useState(false)
-  const EXTEND_OPTIONS = [15, 30, 60]
 
-  const handleExtendPoll = async (mins) => {
-    await extendPoll(id, mins)
-    setData(v => ({ ...v, durationMinutes: v.durationMinutes + mins }))
-    setConfirmExtend(false)
-    setMessage({ message: t('poll.extendSuccess'), severity: 'success' })
-  }
-  const handleClosePoll = async () => {
-    await closePoll(id)
-    setData(v => ({ ...v, closed: true }))
-    const polls = getLastPolls(); const p = polls.find(p => p.id === id)
-    if (p) saveLastPoll({ ...p, closedAt: new Date().toISOString() })
-    setMessage({ message: t('poll.closedByAuthor'), severity: 'info' })
-    setConfirmClose(false)
-  }
   useEffect(() => {
     const getData = async () => { if (options.find(option => option.voted)?.id === option) { const results = await getResults(id); setResults(() => results) } }
     if (data.closed) getData()
@@ -557,6 +455,12 @@ export default function Poll () {
   const isQuiz = data.pollType === 'quiz'
   const votedOption = useMemo(() => options.find(o => o.voted), [options])
   const quizResult = useMemo(() => { if (!isQuiz || !isVoted) return null; return votedOption?.is_correct ? 'correct' : 'wrong' }, [isQuiz, isVoted, votedOption])
+
+  const controls = usePollControls(id, {
+    onClose: () => setData(v => ({ ...v, closed: true })),
+    onExtend: (mins) => setData(v => ({ ...v, durationMinutes: v.durationMinutes + mins })),
+    setMessage
+  })
   const [authorId, setAuthorId] = useState(null)
   useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
   const isAuthor = authorId === data.author_id
@@ -586,8 +490,8 @@ export default function Poll () {
                     <Stack direction='row' alignItems='center' gap={0.5}>
                       {isAuthor && !data?.closed && (
                         <>
-                          <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
-                          <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
+                          <Tooltip title={t('poll.extendPoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmExtend(true)}><MoreTime /></IconButton></Tooltip>
+                          <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
                         </>
                       )}
                       <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
@@ -650,19 +554,10 @@ export default function Poll () {
           <Box sx={{ display: { xs: 'none', lg: 'flex' }, maxWidth: 300, width: '100%' }} className='ad-wrapper'><GoogleAd adSlot='5542566407' /></Box>
         </Stack>
       </Box>
-      <Dialog open={confirmClose} onClose={() => setConfirmClose(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.closeConfirmTitle')}</DialogTitle>
-        <DialogContent><Typography variant='body2' color='text.secondary'>{t('poll.closeConfirmBody')}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmClose(false)}>{t('common.cancel')}</Button><Button variant='contained' color='error' onClick={handleClosePoll}>{t('poll.closePoll')}</Button></DialogActions>
-      </Dialog>
-      <Dialog open={confirmExtend} onClose={() => setConfirmExtend(false)} maxWidth='xs' fullWidth>
-        <DialogTitle fontWeight={700}>{t('poll.extendConfirmTitle')}</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography variant='body2' color='text.secondary'>{t('poll.extendConfirmBody')}</Typography>
-          <Stack direction='row' gap={1}>{EXTEND_OPTIONS.map(m => <Button key={m} variant='outlined' onClick={() => handleExtendPoll(m)} sx={{ flex: 1 }}>+{m}m</Button>)}</Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={() => setConfirmExtend(false)}>{t('common.cancel')}</Button></DialogActions>
-      </Dialog>
+      <PollControlDialogs
+        confirmClose={controls.confirmClose} onCancelClose={() => controls.setConfirmClose(false)} onConfirmClose={controls.handleClosePoll}
+        confirmExtend={controls.confirmExtend} onCancelExtend={() => controls.setConfirmExtend(false)} onConfirmExtend={controls.handleExtendPoll}
+      />
     </>
   )
 }

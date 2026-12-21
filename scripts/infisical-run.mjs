@@ -1,5 +1,7 @@
 import { spawn } from 'child_process'
 import { config } from 'dotenv'
+import { resolve, dirname } from 'path'
+import { fileURLToPath } from 'url'
 
 config()
 
@@ -41,9 +43,20 @@ if (!Array.isArray(secrets)) throw new Error('Unexpected Infisical response shap
 if (process.env.DEBUG) console.log('Secrets count:', secrets.length)
 
 // 3. Inject secrets and run command
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const binDir = resolve(__dirname, '../node_modules/.bin')
+const isWindows = process.platform === 'win32'
+// On Windows, .cmd wrappers must be invoked via cmd.exe; on Unix the binary is directly executable
+const bin = isWindows
+  ? resolve(binDir, `${command[0]}.cmd`)
+  : resolve(binDir, command[0])
 const injected = Object.fromEntries(secrets.map(s => [s.secretKey, s.secretValue]))
-spawn(command[0], command.slice(1), {
+const spawnArgs = isWindows ? ['/c', bin, ...command.slice(1)] : command.slice(1)
+const spawnBin = isWindows ? 'cmd.exe' : bin
+const child = spawn(spawnBin, spawnArgs, {
   stdio: 'inherit',
   env: { ...process.env, ...injected },
   shell: false
 })
+child.on('error', (err) => { console.error(`Failed to start ${command[0]}:`, err.message); process.exit(1) })
+child.on('exit', (code) => process.exit(code ?? 0))

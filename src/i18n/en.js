@@ -34,7 +34,9 @@ export default {
     durationOptions: {
       15: { label: 'Quick', time: '15m' },
       30: { label: 'Normal', time: '30m' },
-      60: { label: 'Long', time: '1h' }
+      60: { label: 'Long', time: '1h' },
+      360: { label: 'Extended', time: '6h' },
+      1440: { label: 'Full day', time: '24h' }
     },
     pollTypeLabel: 'Poll type',
     pollTypeMultiple: 'Multiple choice',
@@ -202,7 +204,15 @@ export default {
     quizPresenterRevealing: 'Next question in 3s…',
     quizPresenterFinish: 'Finish quiz',
     quizPresenterFinished: 'Quiz closed',
-    quizPresenterFinishConfirm: 'This will close the quiz and show the final leaderboard to all participants.'
+    quizPresenterFinishConfirm: 'This will close the quiz and show the final leaderboard to all participants.',
+    quizNoQuestions: 'No questions found',
+    quizNoResponses: 'No responses yet'
+  },
+  present: {
+    qrTooltip: 'QR · drag to move · +/− to resize',
+    qrDragHint: 'Drag to move',
+    qrResizeHint: 'Click +/− to resize',
+    qrDismiss: 'tap to dismiss'
   },
   share: {
     copyLink: 'Copy poll link',

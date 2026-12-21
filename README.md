@@ -22,10 +22,16 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 
 ## Features
 
+### Poll types
+- 🗳️ **Multiple choice** — up to 20 options with optional images per option
+- 💬 **Word cloud** — collect free-text responses, visualized as an animated word cloud
+- ⭐ **Rating** — 1–5 stars or 1–10 NPS scale, shows average and distribution
+- 🔢 **Ranking** — drag-to-reorder, results scored with Borda count
+- 🧠 **Quiz** — single question with one correct answer, instant feedback
+- 🎯 **Quiz session** — multi-question quiz with presenter mode, leaderboard, and per-question timer
+
 ### Polling
-- 🗳️ Create polls with up to 20 options and optional images per option
-- 💬 Word cloud polls — collect free-text responses, visualized as an animated word cloud
-- ⏱️ Configurable duration — 15m, 30m, 1h or 24h — auto-closes and publishes results
+- ⏱️ Configurable duration — 15m, 30m, 1h, or custom date/time — auto-closes and publishes results
 - 🔒 Anonymous authentication — no personal data collected or required
 - ✏️ Change your vote while the poll is open
 - 👤 Anonymous polls — no owner, cannot be closed early by anyone
@@ -37,7 +43,7 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 - ☁️ Word cloud view with animated entry/exit, switchable to list view
 - 👁️ See results without voting (peek mode)
 - 🏆 Vote count displayed prominently
-- 📥 Export results as CSV (multiple choice) or word/count/percentage CSV (word cloud)
+- 📥 Export results as CSV (multiple choice, word cloud, rating, ranking, quiz session)
 
 ### Sharing
 - 🔗 Share via link, X or WhatsApp
@@ -77,6 +83,10 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 | Change vote | ✅ | ❌ | ✅ | ✅ |
 | Presentation mode | ✅ | ✅ | ✅ | ✅ |
 | Word cloud polls | ❌ | 💰 | 💰 | ✅ |
+| Rating polls | ❌ | 💰 | 💰 | ✅ |
+| Ranking polls | ❌ | 💰 | 💰 | ✅ |
+| Quiz sessions | ❌ | 💰 | 💰 | ✅ |
+| Quiz presenter mode | ✅ | ✅ | ✅ | ✅ |
 | Public REST API | 💰 | 💰 | 💰 | ✅ |
 | Webhooks | ❌ | ❌ | ❌ | ✅ |
 
@@ -147,41 +157,54 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 src/
 ├── components/
 │   ├── charts/         # BarChartView, PieChartView, WordCloudView
-│   ├── poll/           # Option, OptionsList, ShareMenu, TimeRemain
+│   ├── poll/           # Option, OptionsList, PollControlDialogs, QuestionModal, ShareMenu, TimeRemain
+│   ├── CollapsibleDescription.jsx
 │   ├── ErrorBoundary.jsx
 │   ├── FadeScroll.jsx
+│   ├── GoogleAd.jsx
+│   ├── ImageLightbox.jsx
 │   ├── Menu.jsx
 │   ├── PageWrapper.jsx
 │   ├── PollMock.jsx    # Interactive demo on Home page
 │   └── QuickPollLogo.jsx
 ├── const/              # POLL_DURATION_OPTIONS and error codes
 ├── error/              # CError class
-├── hook/               # useColorMode, usePullToRefresh, useServiceStatus, useTitle
+├── hook/               # useColorMode, useCurrentUserId, useInstallPrompt, usePollClosed,
+│                       # usePollControls, usePullToRefresh, useQuizPresenterSync,
+│                       # useServiceStatus, useTableChannel, useTitle, useVoteCounts
 ├── i18n/               # en.js, es.js
 ├── pages/
-│   ├── CreatePoll.jsx  # Poll creation form
+│   ├── CreatePoll.jsx  # Poll creation form (all poll types)
 │   ├── EmbedLayout.jsx # Layout for /embed/:id (no navbar, theme param)
 │   ├── EmbedPoll.jsx   # Embeddable poll widget
 │   ├── Error.jsx       # Error page with context-aware messaging
 │   ├── Home.jsx        # Landing page with interactive demo
 │   ├── InitAuth.jsx    # Root layout — theme, auth, snackbar
-│   ├── Poll.jsx        # Main poll page
-│   ├── PresentLayout.jsx # Layout for /present/:id
-│   ├── PresentPoll.jsx # Fullscreen presentation mode
+│   ├── Poll.jsx        # Main poll page (multiple choice, word cloud, rating, ranking)
+│   ├── PresentLayout.jsx # Layout for /present/:id and /present-quiz/:id
+│   ├── PresentPoll.jsx # Fullscreen presentation mode for polls
+│   ├── PresentQuizSession.jsx # Fullscreen presenter mode for quiz sessions
 │   ├── Privacy.jsx
+│   ├── QuizSession.jsx # Multi-question quiz participant view
 │   └── Terms.jsx
 ├── supabase/
 │   ├── init.js         # Supabase client
 │   ├── schema.sql      # Table definitions and RLS policies
-│   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults, setWordResponse, getWordResponses
+│   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults,
+│                       # setWordResponse, getWordResponses, getRatingResponses, setRatingResponse,
+│                       # getRankingResponses, setRankingResponse, createQuizSession,
+│                       # getQuizSession, getQuizSessionStats, getQuizPresenterState,
+│                       # setQuizPresenterState, closeQuizSession, registerWebhook
 ├── utils/
 │   ├── analytics.js    # Umami event tracking
 │   ├── cloudinary.js   # Image upload
 │   ├── color.js        # Dominant color extraction, option color assignment
-│   ├── export.js       # CSV export (exportResultsCSV, exportWordCloudCSV)
+│   ├── export.js       # CSV export (multiple choice, word cloud, rating, ranking, quiz session)
+│   ├── markdown.jsx    # Markdown renderer
 │   ├── storage.js      # localStorage poll history (getLastPolls, saveLastPoll)
+│   ├── theme.js        # buildTheme
 │   └── utils.js        # isPollClosed
-└── main.jsx            # Router, pollLoader, app entry point
+└── main.jsx            # Router, pollLoader, quizSessionLoader, app entry point
 ```
 
 ## Routes
@@ -192,10 +215,12 @@ src/
 | `/:lang` | Home page with interactive demo |
 | `/:lang/create` | Poll creation form |
 | `/:lang/poll/:id` | Poll voting and results page |
+| `/:lang/quiz/:sessionId` | Quiz session participant view |
 | `/:lang/privacy` | Privacy Policy |
 | `/:lang/terms` | Terms of Service |
 | `/embed/:id` | Embeddable poll widget (no navbar, supports `?theme=`) |
-| `/present/:id` | Fullscreen presentation mode (supports `?theme=`) |
+| `/present/:id` | Fullscreen presentation mode for polls (supports `?theme=`) |
+| `/present-quiz/:sessionId` | Fullscreen presenter mode for quiz sessions |
 
 ## Supabase Schema
 
@@ -203,12 +228,22 @@ Run migrations in order via **Supabase Dashboard → SQL Editor**. Migration fil
 
 | File | Description |
 |------|-------------|
-| `schema.sql` | Base tables: `polls`, `options`, `votes` |
+| `schema.sql` | Base tables: `polls`, `options`, `votes`, `word_responses` |
+| `add_closed_at.sql` | `closed_at` column on `polls`; author close policy |
 | `add_webhooks.sql` | `webhooks` table, `notify_poll_webhooks` trigger, `close-expired-polls` cron |
 | `add_api_votes.sql` | `api_votes` table, `all_votes` view (aggregates frontend + API votes) |
 | `add_api_keys.sql` | `api_keys` table (service role only) |
 | `fix_word_responses_api.sql` | Adds `external_user_id` column to `word_responses` for API votes |
 | `fix_api_keys_hash.sql` | Renames `key` → `key_hash` (SHA-256 hex, raw key never stored) |
+| `add_quiz.sql` | `is_correct` column on `options`; quiz poll type constraint |
+| `add_rating.sql` | `rating_responses` table; `rating_scale` column on `polls` |
+| `add_ranking.sql` | `ranking_responses` table; ranking poll type constraint |
+| `add_quiz_sessions.sql` | `quiz_sessions` table; `session_id`, `image_url`, `explanation` columns on `polls` |
+| `add_quiz_presenter.sql` | `quiz_presenter_state` table with Realtime |
+| `add_quiz_session_close.sql` | `closed_at` column on `quiz_sessions`; update policy |
+| `fix_quiz_presenter_modes.sql` | Expands `mode` constraint to include `free`, `guided`, `timed`, `finished` |
+| `fix_quiz_session_close_polls.sql` | RLS policy allowing presenter to close quiz session polls |
+| `fix_rls_security.sql` | Restricts vote read to own rows; adds `closed_at` check to insert/update policies; `vote_counts` view |
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
 
@@ -260,6 +295,10 @@ SELECT cron.schedule(
 - [x] Self-destruct — automatic data deletion with configurable delay
 - [x] Webhooks — POST notification with results when a poll closes (see [docs/webhooks.md](docs/webhooks.md))
 - [x] Public REST API — separate repo, Hono + Cloudflare Workers (see [quickpoll-api](https://github.com/TwoZer00/quickpoll-api))
+- [x] Rating polls — 1–5 stars or 1–10 NPS, average + distribution
+- [x] Ranking polls — drag-to-reorder, Borda count scoring, CSV export
+- [x] Quiz sessions — multi-question quiz with leaderboard, per-question timer, presenter mode
+- [x] Custom poll duration — date/time picker in addition to preset options
 - [ ] Twitch / YouTube live bot
 - [ ] Slack / Discord bot
 - [ ] Optional user accounts (Google/GitHub OAuth) — poll history across devices

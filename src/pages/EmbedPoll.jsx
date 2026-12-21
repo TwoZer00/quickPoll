@@ -440,7 +440,8 @@ EmbedRanking.propTypes = { data: PropTypes.object.isRequired, id: PropTypes.stri
 export default function EmbedPoll () {
   const data = useLoaderData()
   const { id } = useParams()
-  useTitle({ title: `QuickPoll - ${data?.title}`, description: `Vote on: ${data?.title}` })
+  const { t } = useTranslation()
+  useTitle({ title: `QuickPoll - ${data?.title}`, description: t('poll.voteOn', { title: data?.title || '' }) })
   if (data.pollType === 'word_cloud') return <EmbedWordCloud data={data} id={id} />
   if (data.pollType === 'rating') return <EmbedRating data={data} id={id} />
   if (data.pollType === 'ranking') return <EmbedRanking data={data} id={id} />

@@ -5,8 +5,7 @@ import { RouterProvider, createBrowserRouter, Navigate, useParams } from 'react-
 import InitAuth from './pages/InitAuth'
 import EmbedLayout from './pages/EmbedLayout'
 import PresentLayout from './pages/PresentLayout'
-import { getOptions, getPoll, getQuizSession, getQuizSessionStats } from './supabase/utils'
-import { supabase } from './supabase/init'
+import { getOptions, getPoll, getQuizSession, getQuizSessionStats, getRankingOptions } from './supabase/utils'
 import { saveLastPoll } from './utils/storage'
 import Error from './pages/Error'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -74,8 +73,7 @@ const pollLoader = async ({ params }) => {
     if (poll.pollType === 'word_cloud' || poll.pollType === 'rating') {
       poll.options = []
     } else if (poll.pollType === 'ranking') {
-      const { data: opts } = await supabase.from('options').select('id, title, image, color').eq('poll_id', params.id)
-      poll.options = opts ?? []
+      poll.options = await getRankingOptions(params.id)
     } else {
       const optionsData = await getOptions(params.id)
       poll.options = optionsData

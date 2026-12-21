@@ -1,16 +1,17 @@
 import { useLoaderData, useOutletContext, useParams, Link, useNavigate } from 'react-router-dom'
 import { Box, Button, Chip, Divider, IconButton, LinearProgress, Paper, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
 import { Add, CheckCircle, Cancel, Download, ExpandMore, ExpandLess, Slideshow } from '@mui/icons-material'
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { setVote, getQuizPresenterState, requestStateEnum } from '../supabase/utils'
-import { supabase } from '../supabase/init'
+import { setVote, requestStateEnum } from '../supabase/utils'
+import useQuizPresenterSync from '../hook/useQuizPresenterSync'
 import { track } from '../utils/analytics'
 import useTitle from '../hook/useTitle'
 import PageWrapper from '../components/PageWrapper'
 import TimeRemain from '../components/poll/TimeRemain'
 import CollapsibleDescription from '../components/CollapsibleDescription'
 import { isPollClosed } from '../utils/utils'
+import useCurrentUserId from '../hook/useCurrentUserId'
 import PropTypes from 'prop-types'
 import { ZoomableImage } from '../components/ImageLightbox'
 import dayjs from 'dayjs'
@@ -249,8 +250,7 @@ export default function QuizSession () {
   const { lang } = useParams()
   const navigate = useNavigate()
   const [duration, setDuration] = useState()
-  const [authorId, setAuthorId] = useState(null)
-  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
+  const authorId = useCurrentUserId()
   const isAuthor = authorId === data.author_id
 
   const questions = useMemo(() => data.questions ?? [], [data.questions])
@@ -266,69 +266,21 @@ export default function QuizSession () {
   const [currentIndex, setCurrentIndex] = useState(alreadyDone ? Math.max(questions.length - 1, 0) : Math.max(firstUnanswered, 0))
   const [answers, setAnswers] = useState(alreadyDone ? previousAnswers : previousAnswers.slice(0, firstUnanswered))
   const [done, setDone] = useState(alreadyDone)
-  const [presenterTimeLeft, setPresenterTimeLeft] = useState(null)
-  const presenterTimerRef = useRef(null)
   const sessionClosed = done || isPollClosed(data.createdAt.seconds * 1000, data.durationMinutes, data.closedAt)
-  const finish = () => setDone(true)
-
-  const startPresenterTimer = useCallback((state) => {
-    if (state?.mode !== 'timed' || !state.question_started_at || !state.question_duration_seconds) return
-    const elapsed = Math.floor((Date.now() - new Date(state.question_started_at).getTime()) / 1000)
-    const remaining = Math.max(0, state.question_duration_seconds - elapsed)
-    setPresenterTimeLeft(remaining)
-    clearInterval(presenterTimerRef.current)
-    if (remaining > 0) {
-      presenterTimerRef.current = setInterval(() => {
-        setPresenterTimeLeft(prev => {
-          if (prev <= 1) { clearInterval(presenterTimerRef.current); return 0 }
-          return prev - 1
-        })
-      }, 1000)
-    }
-  }, [])
+  const finish = useCallback(() => setDone(true), [])
 
   useTitle({ title: data.title || 'Quiz', description: t('poll.voteOn', { title: data.title || '' }) })
 
-  // Listen for presenter state changes (timed mode sync + finish)
-  useEffect(() => {
-    if (alreadyDone) return
-    getQuizPresenterState(data.id).then(state => {
-      if (state?.mode === 'finished') { finish(); return }
-      if ((state?.mode === 'timed' || state?.mode === 'guided') && state.current_index > currentIndex) {
-        setCurrentIndex(state.current_index)
-        setAnswers(prev => {
-          const next = [...prev]
-          for (let i = prev.length; i < state.current_index; i++) next.push(null)
-          return next
-        })
-      }
-      startPresenterTimer(state)
+  const handleAdvance = useCallback((newIndex) => {
+    setCurrentIndex(newIndex)
+    setAnswers(prev => {
+      const next = [...prev]
+      for (let i = prev.length; i < newIndex; i++) next.push(null)
+      return next
     })
-    const presenterChannel = supabase.channel(`presenter:${data.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_presenter_state', filter: `session_id=eq.${data.id}` }, (payload) => {
-        const { mode: newMode, current_index: newIndex } = payload.new ?? {}
-        if (newMode === 'finished') { finish(); return }
-        if (newMode === 'timed' || newMode === 'guided') {
-          setCurrentIndex(newIndex)
-          setAnswers(prev => {
-            const next = [...prev]
-            for (let i = prev.length; i < newIndex; i++) next.push(null)
-            return next
-          })
-          if (newIndex >= data.questions.length) setDone(true)
-          startPresenterTimer(payload.new)
-        }
-      }).subscribe()
+  }, [])
 
-    // Listen for session closed_at being set (presenter finished)
-    const sessionChannel = supabase.channel(`session_close:${data.id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'quiz_sessions', filter: `id=eq.${data.id}` }, (payload) => {
-        if (payload.new?.closed_at) finish()
-      }).subscribe()
-
-    return () => { supabase.removeChannel(presenterChannel); supabase.removeChannel(sessionChannel); clearInterval(presenterTimerRef.current) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intentionally scoped to session ID; startPresenterTimer/finish are stable callbacks
-  }, [data.id])
+  const { presenterTimeLeft } = useQuizPresenterSync(data.id, data.questions.length, alreadyDone, { onAdvance: handleAdvance, onFinish: finish })
 
   const handleAnswer = (optionId, correct) => {
     setAnswers(prev => {
@@ -350,7 +302,7 @@ export default function QuizSession () {
     return (
       <Stack flex={1} justifyContent='center' alignItems='center' sx={{ p: 2 }}>
         <Paper variant='outlined' elevation={0} sx={{ p: 3 }}>
-          <Typography variant='body2' color='text.secondary' align='center'>No questions found.</Typography>
+          <Typography variant='body2' color='text.secondary' align='center'>{t('poll.quizNoQuestions')}</Typography>
         </Paper>
       </Stack>
     )

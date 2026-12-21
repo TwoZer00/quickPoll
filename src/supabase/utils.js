@@ -349,6 +349,18 @@ async function getQuizSessionStats (pollIds) {
   return { completions, userVotes }
 }
 
+async function getRankingOptions (pollId) {
+  const { data: opts } = await supabase.from('options').select('id, title, image, color').eq('poll_id', pollId)
+  return opts ?? []
+}
+
+async function getVotesByPollIds (pollIds) {
+  const { data: votes } = await supabase.from('votes').select('poll_id, user_id, option_id').in('poll_id', pollIds)
+  const map = {}
+  votes?.forEach(v => { if (!map[v.user_id]) map[v.user_id] = {}; map[v.user_id][v.poll_id] = v.option_id })
+  return map
+}
+
 async function getQuizPresenterState (sessionId) {
   const { data } = await supabase
     .from('quiz_presenter_state')
@@ -400,4 +412,4 @@ const requestStateEnum = {
   error: 'error'
 }
 
-export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, closePoll, extendPoll, registerWebhook, createQuizSession, getQuizSession, getQuizSessionStats, getQuizPresenterState, setQuizPresenterState, closeQuizSession, requestStateEnum }
+export { createPoll, getPoll, setVote, getOptions, getResults, getWordResponses, setWordResponse, getRatingResponses, setRatingResponse, getRankingResponses, setRankingResponse, getRankingOptions, closePoll, extendPoll, registerWebhook, createQuizSession, getQuizSession, getQuizSessionStats, getQuizPresenterState, setQuizPresenterState, closeQuizSession, getVotesByPollIds, requestStateEnum }

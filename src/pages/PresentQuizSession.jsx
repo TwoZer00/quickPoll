@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Fullscreen, FullscreenExit, QrCode2, NavigateNext, NavigateBefore, EmojiEvents } from '@mui/icons-material'
 import { QRCodeCanvas } from 'qrcode.react'
 import { setQuizPresenterState, closeQuizSession } from '../supabase/utils'
-import { supabase } from '../supabase/init'
+import useLiveQuizVotes from '../hook/useLiveQuizVotes'
 import { isPollClosed } from '../utils/utils'
 import TimeRemain from '../components/poll/TimeRemain'
 import { ZoomableImage } from '../components/ImageLightbox'
@@ -55,6 +55,7 @@ function QuestionDistribution ({ question, userVotes, revealed = true }) {
 QuestionDistribution.propTypes = { question: PropTypes.object.isRequired, userVotes: PropTypes.object.isRequired, revealed: PropTypes.bool }
 
 function Leaderboard ({ questions, userVotes }) {
+  const { t } = useTranslation()
   const scores = useMemo(() => {
     const map = {}
     Object.entries(userVotes).forEach(([userId, votes]) => {
@@ -74,7 +75,7 @@ function Leaderboard ({ questions, userVotes }) {
           <Typography variant='h5' color='primary.main' fontWeight={700}>{score} / {questions.length}</Typography>
         </Stack>
       ))}
-      {scores.length === 0 && <Typography variant='h6' color='text.disabled'>No responses yet</Typography>}
+      {scores.length === 0 && <Typography variant='h6' color='text.disabled'>{t('poll.quizNoResponses')}</Typography>}
     </Box>
   )
 }
@@ -82,7 +83,7 @@ Leaderboard.propTypes = { questions: PropTypes.array.isRequired, userVotes: Prop
 
 export default function PresentQuizSession () {
   const data = useLoaderData()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [searchParams] = useSearchParams()
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
@@ -109,27 +110,14 @@ export default function PresentQuizSession () {
   const s = useRef({ currentIndex: 0, autoTimer: 30, questionsLength: questions.length })
   s.current.questionsLength = questions.length
 
-  const lang = localStorage.getItem('i18nextLng')?.slice(0, 2) || 'en'
+  const lang = i18n.language?.slice(0, 2) || 'en'
   const quizUrl = `${window.location.origin}/${lang}/quiz/${data.id}`
 
   const { userVotes = {} } = data.stats ?? {}
   const currentQuestion = questions[currentIndex]
 
-  const [liveUserVotes, setLiveUserVotes] = useState(userVotes)
-  useEffect(() => {
-    if (!questions.length) return
-    const pollIds = questions.map(q => q.id)
-    const channels = pollIds.map(pollId =>
-      supabase.channel(`present_votes:${pollId}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `poll_id=eq.${pollId}` }, async () => {
-          const { data: votes } = await supabase.from('votes').select('poll_id, user_id, option_id').in('poll_id', pollIds)
-          const map = {}
-          votes?.forEach(v => { if (!map[v.user_id]) map[v.user_id] = {}; map[v.user_id][v.poll_id] = v.option_id })
-          setLiveUserVotes(map)
-        }).subscribe()
-    )
-    return () => channels.forEach(c => supabase.removeChannel(c))
-  }, [questions])
+  const pollIds = questions.map(q => q.id)
+  const liveUserVotes = useLiveQuizVotes(pollIds, userVotes)
 
   const liveRespondedCount = useMemo(() =>
     currentQuestion ? Object.values(liveUserVotes).filter(uv => uv[currentQuestion.id]).length : 0
@@ -158,8 +146,8 @@ export default function PresentQuizSession () {
     setShowLeaderboard(true)
     setRunning(false)
     clearInterval(timerRef.current)
-    try { await setQuizPresenterState({ sessionId: data.id, currentIndex: s.current.questionsLength, mode: 'finished', questionDurationSeconds: s.current.autoTimer }) } catch (e) { console.error('setQuizPresenterState failed:', e) }
-    try { await closeQuizSession(data.id, questions.map(q => q.id)) } catch (e) { console.error('closeQuizSession failed:', e) }
+    try { await setQuizPresenterState({ sessionId: data.id, currentIndex: s.current.questionsLength, mode: 'finished', questionDurationSeconds: s.current.autoTimer }) } catch (_) {}
+    try { await closeQuizSession(data.id, questions.map(q => q.id)) } catch (_) {}
   }, [data.id, questions])
   handleFinishRef.current = handleFinish
 
@@ -221,7 +209,7 @@ export default function PresentQuizSession () {
           <ToggleButton value='results'>{t('poll.quizPresenterModeResults')}</ToggleButton>
         </ToggleButtonGroup>
       )}
-      <Tooltip title='QR'><IconButton onClick={() => setShowQr(v => !v)} sx={{ color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton></Tooltip>
+      <Tooltip title={t('present.qrTooltip')}><IconButton onClick={() => setShowQr(v => !v)} sx={{ color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton></Tooltip>
       <IconButton onClick={toggleFullscreen}>{isFullscreen ? <FullscreenExit /> : <Fullscreen />}</IconButton>
     </Stack>
   )

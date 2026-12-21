@@ -34,7 +34,9 @@ export default {
     durationOptions: {
       15: { label: 'Rápida', time: '15m' },
       30: { label: 'Normal', time: '30m' },
-      60: { label: 'Larga', time: '1h' }
+      60: { label: 'Larga', time: '1h' },
+      360: { label: 'Extendida', time: '6h' },
+      1440: { label: 'Día completo', time: '24h' }
     },
     pollTypeLabel: 'Tipo de encuesta',
     pollTypeMultiple: 'Opción múltiple',
@@ -202,7 +204,15 @@ export default {
     quizPresenterRevealing: 'Siguiente en 3s…',
     quizPresenterFinish: 'Finalizar quiz',
     quizPresenterFinished: 'Quiz cerrado',
-    quizPresenterFinishConfirm: 'Esto cerrará el quiz y mostrará la clasificación final a todos los participantes.'
+    quizPresenterFinishConfirm: 'Esto cerrará el quiz y mostrará la clasificación final a todos los participantes.',
+    quizNoQuestions: 'No se encontraron preguntas',
+    quizNoResponses: 'Sin respuestas aún'
+  },
+  present: {
+    qrTooltip: 'QR · arrastra para mover · +/− para redimensionar',
+    qrDragHint: 'Arrastra para mover',
+    qrResizeHint: 'Clic en +/− para redimensionar',
+    qrDismiss: 'toca para cerrar'
   },
   share: {
     copyLink: 'Copiar enlace',

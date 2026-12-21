@@ -21,6 +21,7 @@ const QR_MAX = 320
 const QR_DEFAULT = 160
 
 function DraggableQr ({ url }) {
+  const { t } = useTranslation()
   const [pos, setPos] = useState(null)
   const [size, setSize] = useState(QR_DEFAULT)
   const [showHint, setShowHint] = useState(true)
@@ -122,13 +123,13 @@ function DraggableQr ({ url }) {
             '@keyframes fadeOut': { to: { opacity: 0, pointerEvents: 'none' } }
           }}
         >
-          {[{ icon: '✥', text: 'Drag to move' }, { icon: '+', text: 'Click +/− to resize' }].map(({ icon, text }) => (
+          {[{ icon: '✥', text: t('present.qrDragHint') }, { icon: '+', text: t('present.qrResizeHint') }].map(({ icon, text }) => (
             <Stack key={text} direction='row' alignItems='center' gap={1}>
               <Typography sx={{ fontSize: 14, color: '#fff', fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{icon}</Typography>
               <Typography variant='caption' sx={{ color: 'rgba(255,255,255,0.85)', whiteSpace: 'nowrap' }}>{text}</Typography>
             </Stack>
           ))}
-          <Typography variant='caption' sx={{ color: 'rgba(255,255,255,0.4)', mt: 0.5, fontSize: '0.6rem' }}>tap to dismiss</Typography>
+          <Typography variant='caption' sx={{ color: 'rgba(255,255,255,0.4)', mt: 0.5, fontSize: '0.6rem' }}>{t('present.qrDismiss')}</Typography>
         </Box>
       )}
     </Box>
@@ -194,7 +195,7 @@ function PresentWordCloud ({ data, id }) {
           </Stack>
         </Stack>
         <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
-          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+          <Tooltip title={t('present.qrTooltip')} placement='bottom'>
             <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}>
               <QrCode2 />
             </IconButton>
@@ -272,7 +273,7 @@ function PresentMultipleChoice ({ data, id }) {
             <ToggleButton value='bars'><BarChartIcon /></ToggleButton>
             <ToggleButton value='pie'><DonutLarge /></ToggleButton>
           </ToggleButtonGroup>
-          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+          <Tooltip title={t('present.qrTooltip')} placement='bottom'>
             <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}>
               <QrCode2 />
             </IconButton>
@@ -338,7 +339,7 @@ function PresentRating ({ data, id }) {
           </Stack>
         </Stack>
         <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
-          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+          <Tooltip title={t('present.qrTooltip')} placement='bottom'>
             <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton>
           </Tooltip>
           <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>
@@ -417,7 +418,7 @@ function PresentRanking ({ data, id }) {
           </Stack>
         </Stack>
         <Stack direction='row' alignItems='center' gap={1} flexShrink={0}>
-          <Tooltip title='QR · drag to move · +/− to resize' placement='bottom'>
+          <Tooltip title={t('present.qrTooltip')} placement='bottom'>
             <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}><QrCode2 /></IconButton>
           </Tooltip>
           <IconButton onClick={toggleFullscreen} sx={{ minWidth: 48, minHeight: 48 }}>

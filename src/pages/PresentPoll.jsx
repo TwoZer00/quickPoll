@@ -12,8 +12,8 @@ import TimeRemain from '../components/poll/TimeRemain'
 import { assignColors } from '../utils/color'
 import CollapsibleDescription from '../components/CollapsibleDescription'
 import { getWordResponses, getRatingResponses, getRankingResponses } from '../supabase/utils'
-import { supabase } from '../supabase/init'
 import usePollClosed from '../hook/usePollClosed'
+import useTableChannel from '../hook/useTableChannel'
 import PropTypes from 'prop-types'
 
 const QR_MIN = 80
@@ -176,14 +176,7 @@ function PresentWordCloud ({ data, id }) {
 
   useEffect(() => { getWordResponses(id).then(({ responses }) => setResponses(responses)) }, [id])
 
-  useEffect(() => {
-    const channel = supabase.channel(`word_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'word_responses', filter: `poll_id=eq.${id}` }, () => {
-        getWordResponses(id).then(({ responses }) => setResponses(responses))
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses }) => setResponses(responses)))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -322,13 +315,7 @@ function PresentRating ({ data, id }) {
 
   useEffect(() => { getRatingResponses(id).then(({ responses }) => setResponses(responses)) }, [id])
 
-  useEffect(() => {
-    const channel = supabase.channel(`rating_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rating_responses', filter: `poll_id=eq.${id}` }, () => {
-        getRatingResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses }) => setResponses(responses)))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -404,13 +391,7 @@ function PresentRanking ({ data, id }) {
 
   useEffect(() => { getRankingResponses(id).then(({ responses }) => setResponses(responses)) }, [id])
 
-  useEffect(() => {
-    const channel = supabase.channel(`ranking_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ranking_responses', filter: `poll_id=eq.${id}` }, () => {
-        getRankingResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('ranking_responses', id, () => getRankingResponses(id).then(({ responses }) => setResponses(responses)))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 

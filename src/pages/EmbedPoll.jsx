@@ -15,8 +15,8 @@ import WordCloudView from '../components/charts/WordCloudView'
 import CollapsibleDescription from '../components/CollapsibleDescription'
 import { OpenInNew } from '@mui/icons-material'
 import { track } from '../utils/analytics'
-import { supabase } from '../supabase/init'
 import usePollClosed from '../hook/usePollClosed'
+import useTableChannel from '../hook/useTableChannel'
 import PropTypes from 'prop-types'
 
 function EmbedWordCloud ({ data, id }) {
@@ -38,14 +38,7 @@ function EmbedWordCloud ({ data, id }) {
     })
   }, [id])
 
-  useEffect(() => {
-    const channel = supabase.channel(`word_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'word_responses', filter: `poll_id=eq.${id}` }, () => {
-        getWordResponses(id).then(({ responses }) => setResponses(responses))
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses }) => setResponses(responses)))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -164,14 +157,8 @@ function EmbedMultipleChoice ({ data: initialData, id, isQuiz = false }) {
   useEffect(() => { if (duration !== undefined && duration <= 0) setData(v => ({ ...v, closed: true })) }, [duration])
   useEffect(() => { if (data?.closed && !isVoted) setOption('-1') }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setData(v => ({ ...v, closed: true }))
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  const [pollClosed] = usePollClosed(id, data.closed)
+  useEffect(() => { if (pollClosed) setData(v => ({ ...v, closed: true })) }, [pollClosed])
 
   const isBlind = data.blind && !data.closed
 
@@ -254,13 +241,7 @@ function EmbedRating ({ data, id }) {
     getRatingResponses(id).then(({ responses, userResponse }) => { setResponses(responses); setUserResponse(userResponse) })
   }, [id])
 
-  useEffect(() => {
-    const channel = supabase.channel(`rating_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rating_responses', filter: `poll_id=eq.${id}` }, () => {
-        getRatingResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses }) => setResponses(responses)))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 

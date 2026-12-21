@@ -14,13 +14,14 @@ import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
 import { exportCSV, exportWordCloudCSV, exportRatingCSV, exportRankingCSV } from '../utils/export'
-import { supabase } from '../supabase/init'
 import usePullToRefresh from '../hook/usePullToRefresh'
 import WordCloudView from '../components/charts/WordCloudView'
 import CollapsibleDescription from '../components/CollapsibleDescription'
 import PropTypes from 'prop-types'
 import usePollClosed from '../hook/usePollClosed'
 import usePollControls from '../hook/usePollControls'
+import useCurrentUserId from '../hook/useCurrentUserId'
+import useTableChannel from '../hook/useTableChannel'
 import PollControlDialogs from '../components/poll/PollControlDialogs'
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
@@ -72,8 +73,7 @@ function WordCloudPoll ({ data, id }) {
   const [duration, setDuration] = useState()
   const [closed, setClosed] = usePollClosed(id, data.closed)
   const [view, setView] = useState('cloud')
-  const [authorId, setAuthorId] = useState(null)
-  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
+  const authorId = useCurrentUserId()
   const isAuthorResolved = authorId === data.author_id
   const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
 
@@ -84,13 +84,7 @@ function WordCloudPoll ({ data, id }) {
       if (userResponse) setInput(userResponse)
     })
   }, [id])
-  useEffect(() => {
-    const channel = supabase.channel(`word_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'word_responses', filter: `poll_id=eq.${id}` }, () => {
-        getWordResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses }) => setResponses(responses)))
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
@@ -191,14 +185,13 @@ function RankingPoll ({ data, id }) {
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
   const [closed, setClosed] = usePollClosed(id, data.closed)
-  const [authorId, setAuthorId] = useState(null)
+  const authorId = useCurrentUserId()
+  const isAuthorResolved = authorId === data.author_id
   const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   )
-  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
-  const isAuthorResolved = authorId === data.author_id
   useEffect(() => {
     getRankingResponses(id).then(({ responses, userRanking }) => {
       setResponses(responses)
@@ -206,13 +199,7 @@ function RankingPoll ({ data, id }) {
       if (userRanking.length > 0) { setSubmitted(true); setItems(userRanking.map(optId => opts.find(o => o.id === optId)).filter(Boolean)) } else { setItems(opts) }
     })
   }, [id, data.options])
-  useEffect(() => {
-    const channel = supabase.channel(`ranking_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ranking_responses', filter: `poll_id=eq.${id}` }, () => {
-        getRankingResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('ranking_responses', id, () => getRankingResponses(id).then(({ responses }) => setResponses(responses)))
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return
@@ -307,22 +294,15 @@ function RatingPoll ({ data, id }) {
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
   const [closed, setClosed] = usePollClosed(id, data.closed)
-  const [authorId, setAuthorId] = useState(null)
+  const authorId = useCurrentUserId()
+  const isAuthorResolved = authorId === data.author_id
   const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
-  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
-  const isAuthorResolved = authorId === data.author_id
   useEffect(() => {
     getRatingResponses(id).then(({ responses, userResponse }) => { setResponses(responses); setUserResponse(userResponse) })
   }, [id])
-  useEffect(() => {
-    const channel = supabase.channel(`rating_responses:${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rating_responses', filter: `poll_id=eq.${id}` }, () => {
-        getRatingResponses(id).then(({ responses }) => setResponses(responses))
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses }) => setResponses(responses)))
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
   const handleSubmit = async (value) => {
     setState(requestStateEnum.pending)
@@ -474,8 +454,7 @@ export default function Poll () {
     onExtend: (mins) => setData(v => ({ ...v, durationMinutes: v.durationMinutes + mins })),
     setMessage
   })
-  const [authorId, setAuthorId] = useState(null)
-  useEffect(() => { supabase.auth.getUser().then(({ data: u }) => setAuthorId(u?.user?.id)) }, [])
+  const authorId = useCurrentUserId()
   const isAuthor = authorId === data.author_id
   const isBlind = data.blind && !data.closed
   const [searchParams] = useSearchParams()

@@ -61,6 +61,13 @@ Antes de escribir lógica inline en un componente, verificar si ya existe un hoo
 | `useServiceStatus()` | Estado del servicio (up/down) con polling |
 | `usePullToRefresh(fn, ref)` | Pull-to-refresh en móvil |
 | `useInstallPrompt()` | PWA install prompt |
+| `useInstallBanner()` | Visibilidad del banner de instalación PWA |
+| `useFullscreen()` | Toggle fullscreen + estado |
+| `useInitAuth()` | Splash screen + auth inicial en primer arranque |
+| `useMessageSnackbar()` | Estado del snackbar de mensajes globales |
+| `useLiveQuizVotes(pollIds, initial)` | Votos en tiempo real para todas las preguntas de una sesión |
+| `useQuizPresenterSync(sessionId, ...)` | Sincronización participante ↔ presentador en quiz session |
+| `useTableChannel(table, filter, cb)` | Subscripción Realtime genérica a cambios en una tabla |
 
 Si la lógica se repite en 2+ componentes → extraer a un hook nuevo en `src/hook/`.
 
@@ -156,7 +163,8 @@ import { buildTheme } from '../utils/theme'
 // ❌ URLs de webhook sin validar
 if (!url.startsWith('https://')) ...
 
-// ✅ Usar isValidWebhookUrl() de CreatePoll.jsx o extraerla a utils/webhook.js
+// ✅ Usar isValidWebhookUrl() de utils/webhook.js
+import { isValidWebhookUrl } from '../utils/webhook'
 
 // ❌ Rutas de archivo sin safePath
 join(ROOT, userInput)
@@ -242,7 +250,7 @@ Solo se interrumpe al usuario cuando:
 
 ## Tamaño y escala
 
-QuickPoll es una **SPA mediana** (~15 páginas, ~40 componentes, ~10 hooks). Las decisiones de arquitectura deben ser proporcionales:
+QuickPoll es una **SPA mediana** (~15 páginas, ~50 componentes, ~16 hooks). Las decisiones de arquitectura deben ser proporcionales:
 
 - **No over-engineer**: no introducir Redux, Zustand, React Query, ni Context global de datos — el estado local + hooks + loaders de React Router es suficiente
 - **No under-engineer**: no poner lógica de negocio en componentes de UI ni duplicar subscripciones Realtime

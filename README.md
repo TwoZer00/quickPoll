@@ -101,7 +101,7 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 | Backend | [Supabase](https://supabase.com/) — Postgres, Realtime, Anonymous Auth |
 | UI | [Material UI 5](https://mui.com/material-ui/) |
 | Routing | [React Router DOM](https://reactrouter.com/en/main) |
-| Charts | [Recharts](https://recharts.org/) + custom SVG donut |
+| Charts | Custom SVG donut + animated bars (react-spring) |
 | Animations | [React Spring](https://www.react-spring.dev/) |
 | Images | [Cloudinary](https://cloudinary.com/) |
 | Dates | [dayjs](https://day.js.org/) |
@@ -157,7 +157,21 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 src/
 ├── components/
 │   ├── charts/         # BarChartView, PieChartView, WordCloudView
-│   ├── poll/           # Option, OptionsList, PollControlDialogs, QuestionModal, ShareMenu, TimeRemain
+│   ├── charts/         # BarChartView, PieChartView, WordCloudView
+│   ├── poll/
+│   │   ├── embed/      # EmbedMultipleChoice, EmbedWordCloud, EmbedRating, EmbedRanking
+│   │   ├── present/    # PresentMultipleChoice, PresentWordCloud, PresentRating, PresentRanking,
+│   │   │               # PresentQuizActive, PresentQuizResults, QuizPresenterWidgets, DraggableQr
+│   │   ├── CloseVoteIcon.jsx
+│   │   ├── Option.jsx
+│   │   ├── OptionsList.jsx
+│   │   ├── PollControlDialogs.jsx
+│   │   ├── QuestionModal.jsx
+│   │   ├── RankingPoll.jsx
+│   │   ├── RatingPoll.jsx
+│   │   ├── ShareMenu.jsx
+│   │   ├── TimeRemain.jsx
+│   │   └── WordCloudPoll.jsx
 │   ├── CollapsibleDescription.jsx
 │   ├── ErrorBoundary.jsx
 │   ├── FadeScroll.jsx
@@ -166,12 +180,15 @@ src/
 │   ├── Menu.jsx
 │   ├── PageWrapper.jsx
 │   ├── PollMock.jsx    # Interactive demo on Home page
-│   └── QuickPollLogo.jsx
+│   ├── QuickPollLogo.jsx
+│   └── SkipLink.jsx
 ├── const/              # POLL_DURATION_OPTIONS and error codes
 ├── error/              # CError class
-├── hook/               # useColorMode, useCurrentUserId, useInstallPrompt, usePollClosed,
-│                       # usePollControls, usePullToRefresh, useQuizPresenterSync,
-│                       # useServiceStatus, useTableChannel, useTitle, useVoteCounts
+├── hook/               # useColorMode, useCurrentUserId, useFullscreen, useInitAuth,
+│                       # useInstallBanner, useInstallPrompt, useLiveQuizVotes,
+│                       # useMessageSnackbar, usePollClosed, usePollControls,
+│                       # usePullToRefresh, useQuizPresenterSync, useServiceStatus,
+│                       # useTableChannel, useTitle, useVoteCounts
 ├── i18n/               # en.js, es.js
 ├── pages/
 │   ├── CreatePoll.jsx  # Poll creation form (all poll types)
@@ -192,9 +209,10 @@ src/
 │   ├── schema.sql      # Table definitions and RLS policies
 │   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults,
 │                       # setWordResponse, getWordResponses, getRatingResponses, setRatingResponse,
-│                       # getRankingResponses, setRankingResponse, createQuizSession,
-│                       # getQuizSession, getQuizSessionStats, getQuizPresenterState,
-│                       # setQuizPresenterState, closeQuizSession, registerWebhook
+│                       # getRankingResponses, setRankingResponse, getRankingOptions,
+│                       # createQuizSession, getQuizSession, getQuizSessionStats,
+│                       # getQuizPresenterState, setQuizPresenterState, closeQuizSession,
+│                       # getVotesByPollIds, registerWebhook
 ├── utils/
 │   ├── analytics.js    # Umami event tracking
 │   ├── cloudinary.js   # Image upload
@@ -203,7 +221,9 @@ src/
 │   ├── markdown.jsx    # Markdown renderer
 │   ├── storage.js      # localStorage poll history (getLastPolls, saveLastPoll)
 │   ├── theme.js        # buildTheme
-│   └── utils.js        # isPollClosed
+│   ├── time.js         # timeAgo, formatTimeRemaining
+│   ├── utils.js        # isPollClosed
+│   └── webhook.js      # isValidWebhookUrl
 └── main.jsx            # Router, pollLoader, quizSessionLoader, app entry point
 ```
 

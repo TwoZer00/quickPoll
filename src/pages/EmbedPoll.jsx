@@ -16,6 +16,7 @@ import CollapsibleDescription from '../components/CollapsibleDescription'
 import { OpenInNew } from '@mui/icons-material'
 import { track } from '../utils/analytics'
 import { supabase } from '../supabase/init'
+import usePollClosed from '../hook/usePollClosed'
 import PropTypes from 'prop-types'
 
 function EmbedWordCloud ({ data, id }) {
@@ -25,7 +26,7 @@ function EmbedWordCloud ({ data, id }) {
   const [input, setInput] = useState('')
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [message, setMessage] = useState()
   const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
@@ -46,16 +47,7 @@ function EmbedWordCloud ({ data, id }) {
     return () => supabase.removeChannel(channel)
   }, [id])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -252,7 +244,7 @@ function EmbedRating ({ data, id }) {
   const [hovered, setHovered] = useState(null)
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [message, setMessage] = useState()
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
@@ -270,7 +262,7 @@ function EmbedRating ({ data, id }) {
     return () => supabase.removeChannel(channel)
   }, [id])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (value) => {
     setState(requestStateEnum.pending)
@@ -371,7 +363,7 @@ function EmbedRanking ({ data, id }) {
   const [submitted, setSubmitted] = useState(false)
   const [state, setState] = useState(requestStateEnum.none)
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const [message, setMessage] = useState()
   const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
@@ -391,7 +383,7 @@ function EmbedRanking ({ data, id }) {
     })
   }, [id, data.options])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return

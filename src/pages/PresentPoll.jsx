@@ -13,6 +13,7 @@ import { assignColors } from '../utils/color'
 import CollapsibleDescription from '../components/CollapsibleDescription'
 import { getWordResponses, getRatingResponses, getRankingResponses } from '../supabase/utils'
 import { supabase } from '../supabase/init'
+import usePollClosed from '../hook/usePollClosed'
 import PropTypes from 'prop-types'
 
 const QR_MIN = 80
@@ -153,7 +154,7 @@ function PresentWordCloud ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -184,16 +185,7 @@ function PresentWordCloud ({ data, id }) {
     return () => supabase.removeChannel(channel)
   }, [id])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
@@ -239,7 +231,7 @@ function PresentMultipleChoice ({ data, id }) {
   const { voteCounts } = useVoteCounts(id, data.options)
   const [viewMode, setViewMode] = useState('bars')
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -264,16 +256,7 @@ function PresentMultipleChoice ({ data, id }) {
   const scale = useMemo(() => chartSize.w > 0 ? Math.min(chartSize.w / 480, chartSize.h / 320, 2.5) : 1, [chartSize])
   const pieSize = useMemo(() => chartSize.h > 0 ? Math.round(Math.min(chartSize.h * 0.8, chartSize.w * 0.45, 520)) : 320, [chartSize])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      })
-      .subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
@@ -329,7 +312,7 @@ function PresentRating ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -347,14 +330,7 @@ function PresentRating ({ data, id }) {
     return () => supabase.removeChannel(channel)
   }, [id])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = responses.length
   const avg = total > 0 ? (responses.reduce((s, r) => s + r.value, 0) / total).toFixed(1) : null
@@ -417,7 +393,7 @@ function PresentRanking ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
   const [duration, setDuration] = useState()
-  const [closed, setClosed] = useState(data.closed)
+  const [closed, setClosed] = usePollClosed(id, data.closed)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -436,14 +412,7 @@ function PresentRanking ({ data, id }) {
     return () => supabase.removeChannel(channel)
   }, [id])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration])
-  useEffect(() => {
-    const channel = supabase.channel(`poll_close:${id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'polls', filter: `id=eq.${id}` }, (payload) => {
-        if (payload.new?.closed_at) setClosed(true)
-      }).subscribe()
-    return () => supabase.removeChannel(channel)
-  }, [id])
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const voters = new Set(responses.map(r => r.user_id))
   const scores = Object.fromEntries(opts.map(o => [o.id, 0]))

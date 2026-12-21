@@ -13,6 +13,7 @@ import OptionsList, { useVoteCounts } from '../components/poll/OptionsList'
 import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
+import { exportCSV, exportWordCloudCSV, exportRatingCSV, exportRankingCSV } from '../utils/export'
 import { supabase } from '../supabase/init'
 import usePullToRefresh from '../hook/usePullToRefresh'
 import WordCloudView from '../components/charts/WordCloudView'
@@ -118,7 +119,11 @@ function WordCloudPoll ({ data, id }) {
                 <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
-            <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={responses} />
+            <ShareMenu
+              setMessage={setMessage} poll={data}
+              hasData={responses.length > 0}
+              getExportData={() => exportWordCloudCSV(data?.title || 'poll', responses)}
+            />
           </Stack>
         </Stack>
         <CollapsibleDescription text={data?.description} />
@@ -246,7 +251,11 @@ function RankingPoll ({ data, id }) {
                 <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
-            <ShareMenu setMessage={setMessage} poll={data} options={opts} voteCounts={{}} responses={[]} rankingResponses={responses} />
+            <ShareMenu
+              setMessage={setMessage} poll={data}
+              hasData={responses.length > 0}
+              getExportData={() => exportRankingCSV(data?.title || 'poll', opts, responses)}
+            />
           </Stack>
         </Stack>
         <CollapsibleDescription text={data?.description} />
@@ -335,7 +344,11 @@ function RatingPoll ({ data, id }) {
                 <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
               </>
             )}
-            <ShareMenu setMessage={setMessage} poll={data} options={[]} voteCounts={{}} responses={[]} ratingResponses={responses} />
+            <ShareMenu
+              setMessage={setMessage} poll={data}
+              hasData={responses.length > 0}
+              getExportData={() => exportRatingCSV(data?.title || 'poll', responses, data.ratingScale ?? 5)}
+            />
           </Stack>
         </Stack>
         <CollapsibleDescription text={data?.description} />
@@ -494,7 +507,11 @@ export default function Poll () {
                           <Tooltip title={t('poll.closePoll')}><IconButton sx={{ minWidth: 48, minHeight: 48 }} onClick={() => controls.setConfirmClose(true)}><CloseVoteIcon /></IconButton></Tooltip>
                         </>
                       )}
-                      <ShareMenu setMessage={setMessage} poll={data} options={options} voteCounts={voteCounts} />
+                      <ShareMenu
+                        setMessage={setMessage} poll={data}
+                        hasData={Object.keys(voteCounts).length === options.length && Object.values(voteCounts).reduce((a, b) => a + b, 0) > 0}
+                        getExportData={() => exportCSV(data?.title || 'poll', options, voteCounts)}
+                      />
                     </Stack>
                   </Stack>
                   <CollapsibleDescription text={data?.description} />

@@ -4,7 +4,6 @@ import { DonutLarge, BarChart as BarChartIcon, Share, ContentCopy, Download, Cod
 import { QRCodeCanvas } from 'qrcode.react'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
-import { exportCSV, exportWordCloudCSV, exportRatingCSV, exportRankingCSV } from '../../utils/export'
 import { track } from '../../utils/analytics'
 
 const XIcon = () => (
@@ -29,20 +28,14 @@ const COPY_OPTIONS_WC = [
   { labelKey: 'share.copyLink', param: null, icon: <ContentCopy fontSize='small' /> }
 ]
 
-const ShareMenu = ({ setMessage, poll, options, voteCounts, responses = [], ratingResponses = [], rankingResponses = [] }) => {
+const ShareMenu = ({ setMessage, poll, getExportData, hasData = false }) => {
   const { t } = useTranslation()
   const [anchorEl, setAnchorEl] = useState(null)
   const isWordCloud = poll.pollType === 'word_cloud'
   const isRating = poll.pollType === 'rating'
   const isRanking = poll.pollType === 'ranking'
   const COPY_OPTIONS = (isWordCloud || isRating || isRanking) ? COPY_OPTIONS_WC : COPY_OPTIONS_MC
-  const dataReady = isWordCloud
-    ? responses.length > 0
-    : isRating
-      ? ratingResponses.length > 0
-      : isRanking
-        ? rankingResponses.length > 0
-        : Object.keys(voteCounts).length === options.length && Object.values(voteCounts).reduce((a, b) => a + b, 0) > 0
+  const dataReady = hasData
 
   const getUrl = (param) => {
     const url = new URL(window.location.href)
@@ -99,10 +92,7 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts, responses = [], rati
         {dataReady && (
           <MenuItem
             onClick={() => {
-              if (isWordCloud) exportWordCloudCSV(poll?.title || 'poll', responses)
-              else if (isRating) exportRatingCSV(poll?.title || 'poll', ratingResponses, poll.ratingScale ?? 5)
-              else if (isRanking) exportRankingCSV(poll?.title || 'poll', options, rankingResponses)
-              else exportCSV(poll?.title || 'poll', options, voteCounts)
+              getExportData()
               track('csv_exported')
               setAnchorEl(null)
             }} sx={{ borderRadius: 2, mx: 0.5 }}
@@ -180,11 +170,8 @@ const ShareMenu = ({ setMessage, poll, options, voteCounts, responses = [], rati
 ShareMenu.propTypes = {
   setMessage: PropTypes.func.isRequired,
   poll: PropTypes.object.isRequired,
-  options: PropTypes.array.isRequired,
-  voteCounts: PropTypes.object.isRequired,
-  responses: PropTypes.array,
-  ratingResponses: PropTypes.array,
-  rankingResponses: PropTypes.array
+  getExportData: PropTypes.func.isRequired,
+  hasData: PropTypes.bool
 }
 
 export default ShareMenu

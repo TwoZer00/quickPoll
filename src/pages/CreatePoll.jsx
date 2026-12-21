@@ -5,6 +5,7 @@ import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, Dial
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPoll, createQuizSession, registerWebhook, requestStateEnum } from '../supabase/utils'
+import QuestionModal from '../components/poll/QuestionModal'
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragOverlay } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -89,72 +90,12 @@ export default function CreatePoll () {
   // Quiz session state
   const [quizQuestions, setQuizQuestions] = useState([]) // [{ title, imageFile, imagePreview, imageUrl, explanation, options: [{index,value,imageFile,imagePreview,imageUrl,dominantColor,is_correct}] }]
   const [questionModalOpen, setQuestionModalOpen] = useState(false)
-  const [editingQuestionIndex, setEditingQuestionIndex] = useState(null) // null = new
-  const [qTitle, setQTitle] = useState('')
-  const [qExplanation, setQExplanation] = useState('')
-  const [qImageFile, setQImageFile] = useState(null)
-  const [qImagePreview, setQImagePreview] = useState(null)
-  const [qOptions, setQOptions] = useState([{ index: 0 }, { index: 1 }])
+  const [editingQuestionIndex, setEditingQuestionIndex] = useState(null)
 
-  const openNewQuestion = () => {
-    setEditingQuestionIndex(null)
-    setQTitle('')
-    setQExplanation('')
-    setQImageFile(null)
-    setQImagePreview(null)
-    setQOptions([{ index: 0 }, { index: 1 }])
-    setQuestionModalOpen(true)
-  }
+  const openNewQuestion = () => { setEditingQuestionIndex(null); setQuestionModalOpen(true) }
+  const openEditQuestion = (i) => { setEditingQuestionIndex(i); setQuestionModalOpen(true) }
 
-  const openEditQuestion = (i) => {
-    const q = quizQuestions[i]
-    setEditingQuestionIndex(i)
-    setQTitle(q.title)
-    setQExplanation(q.explanation || '')
-    setQImageFile(q.imageFile || null)
-    setQImagePreview(q.imagePreview || null)
-    setQOptions(q.options.map((o, idx) => ({ ...o, index: idx })))
-    setQuestionModalOpen(true)
-  }
-
-  const handleQImageChange = (e) => {
-    const file = e.target.files[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) { setMessage({ message: t('create.errors.imageType'), severity: 'error' }); return }
-    if (file.size > 5 * 1024 * 1024) { setMessage({ message: t('create.errors.imageSize'), severity: 'error' }); return }
-    setQImageFile(file)
-    setQImagePreview(URL.createObjectURL(file))
-  }
-
-  const handleQOptionChange = (e, index) => {
-    const value = e.target.value
-    setQOptions(prev => prev.map(o => o.index === index ? { ...o, value, error: false } : o))
-  }
-
-  const handleQOptionImageChange = (e, index) => {
-    const file = e.target.files[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) { setMessage({ message: t('create.errors.imageType'), severity: 'error' }); return }
-    if (file.size > 5 * 1024 * 1024) { setMessage({ message: t('create.errors.imageSize'), severity: 'error' }); return }
-    const preview = URL.createObjectURL(file)
-    getDominantColor(file).then(color => {
-      setQOptions(prev => prev.map(o => o.index === index ? { ...o, imageFile: file, imagePreview: preview, dominantColor: color } : o))
-    })
-  }
-
-  const handleSaveQuestion = () => {
-    const qNum = editingQuestionIndex !== null ? editingQuestionIndex + 1 : quizQuestions.length + 1
-    if (!qTitle.trim() || qTitle.trim().length < 3) {
-      setMessage({ message: t('create.errors.quizQuestionNeedTitle', { n: qNum }), severity: 'error' }); return
-    }
-    const filled = qOptions.filter(o => o.value?.trim())
-    if (filled.length < 2) {
-      setMessage({ message: t('create.errors.quizQuestionNeedOptions', { n: qNum }), severity: 'error' }); return
-    }
-    if (!qOptions.some(o => o.is_correct)) {
-      setMessage({ message: t('create.errors.quizQuestionNoCorrect', { n: qNum }), severity: 'error' }); return
-    }
-    const question = { uid: editingQuestionIndex !== null ? quizQuestions[editingQuestionIndex].uid : crypto.randomUUID(), title: qTitle.trim(), explanation: qExplanation.trim() || null, imageFile: qImageFile, imagePreview: qImagePreview, options: qOptions }
+  const handleSaveQuestion = (question) => {
     setQuizQuestions(prev => {
       if (editingQuestionIndex !== null) {
         const next = [...prev]; next[editingQuestionIndex] = question; return next
@@ -934,9 +875,9 @@ export default function CreatePoll () {
             label={
               <Typography variant='caption'>
                 {t('create.termsPrefix')}{' '}
-                <Link href={`/${lang}/terms`} target='_blank' rel='noopener'>{t('create.termsLink')}</Link>
+                <Link href={`/${lang}/terms`} target='_blank' rel='noreferrer'>{t('create.termsLink')}</Link>
                 {' '}{t('create.termsAnd')}{' '}
-                <Link href={`/${lang}/privacy`} target='_blank' rel='noopener'>{t('create.privacyLink')}</Link>
+                <Link href={`/${lang}/privacy`} target='_blank' rel='noreferrer'>{t('create.privacyLink')}</Link>
               </Typography>
             }
           />
@@ -975,92 +916,13 @@ export default function CreatePoll () {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={questionModalOpen} onClose={() => setQuestionModalOpen(false)} maxWidth='sm' fullWidth>
-        <DialogTitle fontWeight={700}>
-          {editingQuestionIndex !== null ? t('create.quizEditQuestion') : t('create.quizAddQuestion')}
-        </DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <TextField
-            label={t('create.quizQuestionTitle')} fullWidth autoFocus
-            value={qTitle} onChange={e => setQTitle(e.target.value)}
-            inputProps={{ maxLength: 200 }}
-          />
-          {qImagePreview
-            ? (
-              <Box position='relative' sx={{ width: '100%', height: 160, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
-                <Box component='img' src={qImagePreview} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <Box onClick={() => { setQImageFile(null); setQImagePreview(null) }} sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.45)', opacity: 0, cursor: 'pointer', transition: 'opacity .15s', '&:hover': { opacity: 1 } }}>
-                  <Close sx={{ fontSize: 20, color: '#fff' }} />
-                </Box>
-              </Box>
-              )
-            : (
-              <Button component='label' variant='outlined' startIcon={<AddPhotoAlternate />} sx={{ alignSelf: 'flex-start', textTransform: 'none' }}>
-                {t('create.quizQuestionImage')}
-                <input type='file' hidden accept='image/*' onChange={handleQImageChange} />
-              </Button>
-              )}
-          <Divider />
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {qOptions.map(item => (
-              <Box key={item.index} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {item.imagePreview && (
-                  <Box position='relative' sx={{ width: '100%', height: 100, borderRadius: 1.5, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
-                    <Box component='img' src={item.imagePreview} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <Box onClick={() => setQOptions(prev => prev.map(o => o.index === item.index ? { ...o, imageFile: null, imagePreview: null } : o))} sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.45)', opacity: 0, cursor: 'pointer', transition: 'opacity .15s', '&:hover': { opacity: 1 } }}>
-                      <Close sx={{ fontSize: 16, color: '#fff' }} />
-                    </Box>
-                  </Box>
-                )}
-                <TextField
-                  fullWidth size='small'
-                  label={t('create.optionLabel', { n: item.index + 1 })}
-                  value={item.value || ''}
-                  onChange={e => handleQOptionChange(e, item.index)}
-                  inputProps={{ maxLength: 200 }}
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position='end' sx={{ gap: 0.5 }}>
-                        <Tooltip title={t('create.quizCorrectLabel')}>
-                          <IconButton size='small' tabIndex={-1} onClick={() => setQOptions(prev => prev.map(o => ({ ...o, is_correct: o.index === item.index })))} sx={{ color: item.is_correct ? 'success.main' : 'text.disabled' }}>
-                            {item.is_correct ? <CheckCircle fontSize='small' /> : <RadioButtonUnchecked fontSize='small' />}
-                          </IconButton>
-                        </Tooltip>
-                        {!item.imagePreview && (
-                          <IconButton component='label' size='small' sx={{ color: 'text.disabled' }} tabIndex={-1}>
-                            <AddPhotoAlternate fontSize='small' />
-                            <input type='file' hidden accept='image/*' onChange={e => handleQOptionImageChange(e, item.index)} />
-                          </IconButton>
-                        )}
-                        {qOptions.length > 2 && (
-                          <IconButton size='small' onClick={() => setQOptions(prev => prev.filter(o => o.index !== item.index).map((o, i) => ({ ...o, index: i })))}>
-                            <Remove fontSize='small' />
-                          </IconButton>
-                        )}
-                      </InputAdornment>
-                    )
-                  }}
-                />
-              </Box>
-            ))}
-            <Button startIcon={<Add />} onClick={() => setQOptions(prev => [...prev, { index: prev[prev.length - 1].index + 1 }])} sx={{ alignSelf: 'flex-start' }}>
-              {t('create.addOption')}
-            </Button>
-          </Box>
-          <Divider />
-          <TextField
-            label={t('create.quizQuestionExplanation')} fullWidth multiline rows={2}
-            value={qExplanation} onChange={e => setQExplanation(e.target.value)}
-            inputProps={{ maxLength: 500 }}
-            helperText={t('create.quizQuestionExplanationHint')}
-            FormHelperTextProps={{ sx: { mx: 0 } }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setQuestionModalOpen(false)}>{t('common.cancel')}</Button>
-          <Button variant='contained' onClick={handleSaveQuestion}>{t('create.quizSaveQuestion')}</Button>
-        </DialogActions>
-      </Dialog>
+      <QuestionModal
+        open={questionModalOpen}
+        onClose={() => setQuestionModalOpen(false)}
+        onSave={handleSaveQuestion}
+        editingQuestion={editingQuestionIndex !== null ? quizQuestions[editingQuestionIndex] : null}
+        setMessage={setMessage}
+      />
     </PageWrapper>
   )
 }

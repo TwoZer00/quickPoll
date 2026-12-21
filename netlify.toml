@@ -4,6 +4,8 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    # Fallback CSP — overridden per-request by netlify/edge-functions/csp-nonce.js which injects nonces
+    # and removes 'unsafe-inline'. Keep 'unsafe-inline' here only as fallback for preview deploys.
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://umami.twz00.dev https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://res.cloudinary.com https://umami.twz00.dev https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fonts.googleapis.com https://status.twz00.dev https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; img-src 'self' data: blob: https://res.cloudinary.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"

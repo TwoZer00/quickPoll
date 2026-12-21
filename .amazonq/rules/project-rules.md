@@ -214,6 +214,22 @@ safePath(ROOT, userInput)
 
 ---
 
+## Automatización — agente
+
+El agente ejecuta scripts de validación sin pedir confirmación al usuario:
+
+- **Lint**: `npx eslint <archivos> --max-warnings 0` — después de cada modificación de código
+- **Tests**: `npx vitest run` — después de cada refactor o cambio de lógica
+- **Fix automático**: `npx eslint <archivos> --fix` — para errores de formato corregibles automáticamente
+- **Git**: `git add`, `git commit`, `git push` — al completar una unidad de trabajo coherente
+
+Solo se interrumpe al usuario cuando:
+- Hay errores de lint que requieren decisión de diseño (no son auto-fixables)
+- Los tests fallan por un motivo no obvio
+- Se necesita input sobre el mensaje de commit o el alcance del cambio
+
+---
+
 ## Tests
 
 - Los tests viven en `src/test/` con la misma estructura que `src/`

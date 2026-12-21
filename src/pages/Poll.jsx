@@ -9,7 +9,8 @@ import dayjs from 'dayjs'
 import GoogleAd from '../components/GoogleAd'
 import useTitle from '../hook/useTitle'
 import ShareMenu from '../components/poll/ShareMenu'
-import OptionsList, { useVoteCounts } from '../components/poll/OptionsList'
+import OptionsList from '../components/poll/OptionsList'
+import useVoteCounts from '../hook/useVoteCounts'
 import TimeRemain from '../components/poll/TimeRemain'
 import PageWrapper from '../components/PageWrapper'
 import { track } from '../utils/analytics'
@@ -85,7 +86,7 @@ function WordCloudPoll ({ data, id }) {
     })
   }, [id])
   useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses }) => setResponses(responses)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is a stable useState setter
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -200,7 +201,7 @@ function RankingPoll ({ data, id }) {
     })
   }, [id, data.options])
   useTableChannel('ranking_responses', id, () => getRankingResponses(id).then(({ responses }) => setResponses(responses)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is a stable useState setter
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return
     setItems(prev => arrayMove(prev, prev.findIndex(o => o.id === active.id), prev.findIndex(o => o.id === over.id)))
@@ -303,7 +304,7 @@ function RatingPoll ({ data, id }) {
     getRatingResponses(id).then(({ responses, userResponse }) => { setResponses(responses); setUserResponse(userResponse) })
   }, [id])
   useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses }) => setResponses(responses)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is a stable useState setter
   const handleSubmit = async (value) => {
     setState(requestStateEnum.pending)
     try { await setRatingResponse({ pollId: id, value }); setUserResponse(value); track('poll_voted', { pollId: id, pollType: 'rating' }); setState(requestStateEnum.success) } catch (error) { setMessage({ message: t(`errors.${error.code}`) || error.message, severity: 'error' }); setState(requestStateEnum.error) }
@@ -433,18 +434,17 @@ export default function Poll () {
       .catch((error) => { revertOptimistic(lastVote?.id, selectedOption); setMessage({ message: t(`errors.${error.code}`) || error.message, severity: 'error' }); setState(requestStateEnum.error) })
   }
 
+  const isVoted = useMemo(() => options.some(o => o.voted), [options])
+  const totalVotes = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
+
   useEffect(() => {
     if (duration !== undefined && duration <= 0) { setData((value) => ({ ...value, closed: true })); setMessage({ message: t('poll.justClosed'), severity: 'info' }) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- setData/setMessage/t are stable, intentionally omitted
   }, [duration])
 
   useEffect(() => {
     if (data?.closed) { !isVoted && setOption('-1') }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data])
-
-  const isVoted = useMemo(() => options.some(o => o.voted), [options])
-  const totalVotes = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
+  }, [data, isVoted])
   const isQuiz = data.pollType === 'quiz'
   const votedOption = useMemo(() => options.find(o => o.voted), [options])
   const quizResult = useMemo(() => { if (!isQuiz || !isVoted) return null; return votedOption?.is_correct ? 'correct' : 'wrong' }, [isQuiz, isVoted, votedOption])

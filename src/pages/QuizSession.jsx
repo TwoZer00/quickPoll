@@ -327,7 +327,7 @@ export default function QuizSession () {
       }).subscribe()
 
     return () => { supabase.removeChannel(presenterChannel); supabase.removeChannel(sessionChannel); clearInterval(presenterTimerRef.current) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intentionally scoped to session ID; startPresenterTimer/finish are stable callbacks
   }, [data.id])
 
   const handleAnswer = (optionId, correct) => {

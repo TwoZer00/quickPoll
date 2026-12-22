@@ -188,6 +188,15 @@ safePath(ROOT, userInput)
 
 ---
 
+## Iconos y elementos gráficos
+
+- **No usar emojis como apoyo gráfico** en la UI (ni en JSX, ni en strings traducidos)
+- Usar siempre iconos de `@mui/icons-material` — son consistentes con el sistema de diseño MUI
+- Si ningún icono de MUI transmite lo que se necesita, avisar explícitamente en el PR/tarea: _"No existe un icono MUI adecuado para X"_ y proponer alternativa (texto, `SvgIcon` custom, o prescindir del icono)
+- Los emojis solo están permitidos en contenido generado por el usuario (respuestas de word cloud, nombres de opciones ingresados por el creador del poll)
+
+---
+
 ## Calidad de código
 
 - Sin `console.log` en código de producción — usar `if (process.env.DEBUG)` o `console.warn` con prefijo `[NombreHook]`

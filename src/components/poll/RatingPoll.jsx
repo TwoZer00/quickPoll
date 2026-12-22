@@ -25,10 +25,11 @@ export default function RatingPoll ({ data, id, setMessage }) {
   const [hovered, setHovered] = useState(null)
   const [state, setState] = useState(REQUEST_STATE.none)
   const [duration, setDuration] = useState()
+  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
   const [closed, setClosed] = usePollClosed(id, data.closed)
   const authorId = useCurrentUserId()
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
 
@@ -77,7 +78,7 @@ export default function RatingPoll ({ data, id, setMessage }) {
         </Stack>
         <CollapsibleDescription text={data?.description} />
         {!closed
-          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
+          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
           : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
       {(userResponse || closed) && total > 0 && (

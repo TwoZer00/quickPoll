@@ -64,7 +64,7 @@ export default function EmbedRating ({ data, id }) {
             </MuiLink>
           </Stack>
           {!closed
-            ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            ? <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
             : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
           {(userResponse || closed) && avg && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

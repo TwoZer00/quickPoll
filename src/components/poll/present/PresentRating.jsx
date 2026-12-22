@@ -44,7 +44,7 @@ export default function PresentRating ({ data, id }) {
           {data.description && <CollapsibleDescription text={data.description} />}
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
-              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              ? <TimeRemain setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
             {total > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.ratingVotes', { n: total })}</Typography>} size='small' variant='outlined' />}
           </Stack>

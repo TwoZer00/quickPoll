@@ -17,7 +17,6 @@ import PageWrapper from '../components/PageWrapper'
 import { POLL_DURATION_OPTIONS, REQUEST_STATE, HOUR_OPTIONS, DELETE_DELAY_OPTIONS } from '../const/Const'
 import CError from '../error/Error'
 import { isValidWebhookUrl } from '../utils/webhook'
-import { saveLastPoll } from '../utils/storage'
 import { track } from '../utils/analytics'
 import dayjs from 'dayjs'
 
@@ -292,7 +291,7 @@ export default function CreatePoll () {
           }))
           return { title: q.title, explanation: q.explanation, imageUrl, options: optionsWithUploads }
         }))
-        const sessionId = await createQuizSession({ title, description: description.trim() || null, questions: questionsWithUploads, durationMinutes: duration, blind, deleteDelayMinutes: effectiveDelayMinutes })
+        const sessionId = await createQuizSession({ title, description: description.trim() || null, questions: questionsWithUploads, durationMinutes: duration, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes })
         setRequestState(REQUEST_STATE.success)
         idPoll.current = sessionId
         setShowSuccess(true)
@@ -322,7 +321,6 @@ export default function CreatePoll () {
           try {
             const secret = await registerWebhook({ pollId: id, url: webhookUrl })
             setWebhookSecret(secret)
-            saveLastPoll({ id, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes: duration, hasWebhook: true })
           } catch (_) { /* non-blocking */ }
         }
         setRequestState(REQUEST_STATE.success)
@@ -912,6 +910,7 @@ export default function CreatePoll () {
         onClose={() => setQuestionModalOpen(false)}
         onSave={handleSaveQuestion}
         editingQuestion={editingQuestionIndex !== null ? quizQuestions[editingQuestionIndex] : null}
+        questionIndex={editingQuestionIndex !== null ? editingQuestionIndex : quizQuestions.length}
         setMessage={setMessage}
       />
     </PageWrapper>

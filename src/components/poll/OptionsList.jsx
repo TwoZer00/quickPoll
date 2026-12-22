@@ -11,7 +11,7 @@ import BarChartView from '../charts/BarChartView'
 import FadeScroll from '../FadeScroll'
 import { POLL_VIEW_OPTIONS } from '../../const/Const'
 
-const OptionsList = ({ poll, handleChange, option, options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize }) => {
+const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
@@ -142,7 +142,7 @@ function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange,
 
 OptionsList.propTypes = {
   options: PropTypes.array.isRequired,
-  option: PropTypes.string.isRequired,
+  option: PropTypes.string,
   handleChange: PropTypes.func.isRequired,
   poll: PropTypes.object.isRequired,
   voteCounts: PropTypes.object.isRequired,
@@ -158,7 +158,7 @@ OptionsContent.propTypes = {
   viewMode: PropTypes.string.isRequired,
   coloredOptions: PropTypes.array.isRequired,
   poll: PropTypes.object.isRequired,
-  option: PropTypes.string.isRequired,
+  option: PropTypes.string,
   handleChange: PropTypes.func.isRequired,
   voteCounts: PropTypes.object.isRequired,
   total: PropTypes.number.isRequired,

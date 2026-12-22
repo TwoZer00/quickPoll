@@ -54,11 +54,12 @@ export default function WordCloudPoll ({ data, id, setMessage }) {
   const [input, setInput] = useState('')
   const [state, setState] = useState(REQUEST_STATE.none)
   const [duration, setDuration] = useState()
+  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
   const [closed, setClosed] = usePollClosed(id, data.closed)
   const [view, setView] = useState('cloud')
   const authorId = useCurrentUserId()
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
 
   useEffect(() => {
     getWordResponses(id).then(({ responses: r, userResponse: ur }) => {
@@ -108,7 +109,7 @@ export default function WordCloudPoll ({ data, id, setMessage }) {
         {!closed && (
           <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
             <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
-              <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+              <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />
               {data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
             </Stack>
             <ToggleButtonGroup size='small' value={view} exclusive onChange={(_, v) => v && setView(v)}>

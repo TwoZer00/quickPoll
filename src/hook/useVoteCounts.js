@@ -41,10 +41,10 @@ export default function useVoteCounts (pollId, options) {
         const oldOptId = payload.old?.option_id
 
         if (payload.eventType === 'UPDATE' && localDeltaRef.current[newOptId]) {
-          delete localDeltaRef.current[newOptId]; return
+          localDeltaRef.current[newOptId] = undefined; return
         }
         if (payload.eventType === 'INSERT' && localDeltaRef.current[newOptId]) {
-          delete localDeltaRef.current[newOptId]; return
+          localDeltaRef.current[newOptId] = undefined; return
         }
 
         if (payload.eventType === 'UPDATE') {
@@ -89,7 +89,7 @@ export default function useVoteCounts (pollId, options) {
   }
 
   const revertOptimistic = (oldId, newId) => {
-    delete localDeltaRef.current[newId]
+    localDeltaRef.current[newId] = undefined
     bufferRef.current = { ...bufferRef.current }
     if (oldId) bufferRef.current[oldId] = (bufferRef.current[oldId] ?? 0) + 1
     bufferRef.current[newId] = (bufferRef.current[newId] ?? 1) - 1

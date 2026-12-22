@@ -1,3 +1,5 @@
+import { computeBordaScores } from './utils'
+
 export function exportCSV (title, options, voteCounts) {
   const total = Object.values(voteCounts).reduce((a, b) => a + b, 0)
   const rows = [
@@ -29,15 +31,8 @@ export function exportWordCloudCSV (title, responses) {
 }
 
 export function exportRankingCSV (title, options, responses) {
-  const n = options.length
-  const scores = Object.fromEntries(options.map(o => [o.id, 0]))
+  const scores = computeBordaScores(options, responses)
   const voters = new Set(responses.map(r => r.user_id))
-  voters.forEach(userId => {
-    const userRanking = responses.filter(r => r.user_id === userId).sort((a, b) => a.position - b.position)
-    userRanking.forEach(({ option_id: optionId, position }) => {
-      if (scores[optionId] !== undefined) scores[optionId] += (n - position + 1)
-    })
-  })
   const sorted = options.map(o => ({ ...o, score: scores[o.id] })).sort((a, b) => b.score - a.score)
   const rows = [
     ['Rank', 'Option', 'Borda Score'],

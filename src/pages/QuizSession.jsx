@@ -137,7 +137,7 @@ QuestionCard.propTypes = {
   setMessage: PropTypes.func.isRequired
 }
 
-function ScoreScreen ({ score, total, questions, answers, blind, stats, sessionClosed, createdAt, durationMinutes, closedAt, duration, setDuration, title }) {
+function ScoreScreen ({ score, total, questions, answers, blind, stats, sessionClosed, createdAt, durationMinutes, closedAt, setDuration, title }) {
   const { t } = useTranslation()
   const { lang } = useParams()
   const [expandedQ, setExpandedQ] = useState(null)
@@ -158,7 +158,7 @@ function ScoreScreen ({ score, total, questions, answers, blind, stats, sessionC
           <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
             {completions > 0 && <Chip size='small' variant='outlined' label={t('poll.quizSessionCompletions', { n: completions })} />}
             {!sessionClosed
-              ? <TimeRemain duration={duration} setDuration={setDuration} date={createdAt?.seconds * 1000} durationMinutes={durationMinutes} />
+              ? <TimeRemain setDuration={setDuration} date={createdAt?.seconds * 1000} durationMinutes={durationMinutes} />
               : <Chip size='small' variant='outlined' color='error' label={t('poll.closed')} />}
           </Stack>
         </Stack>
@@ -240,7 +240,6 @@ ScoreScreen.propTypes = {
   createdAt: PropTypes.object,
   durationMinutes: PropTypes.number,
   closedAt: PropTypes.string,
-  duration: PropTypes.number,
   setDuration: PropTypes.func,
   title: PropTypes.string
 }
@@ -251,7 +250,7 @@ export default function QuizSession () {
   const { lang } = useParams()
   const navigate = useNavigate()
   const { setMessage } = useOutletContext()
-  const [duration, setDuration] = useState()
+  const [, setDuration] = useState()
   const authorId = useCurrentUserId()
   const isAuthor = authorId === data.author_id
 
@@ -319,7 +318,7 @@ export default function QuizSession () {
               {data.title ? <Typography variant='subtitle2' fontWeight={700} noWrap sx={{ flex: 1 }}>{data.title}</Typography> : <Skeleton width='12ch' />}
               {sessionClosed
                 ? <Chip size='small' variant='outlined' color='error' label={t('poll.closed')} />
-                : <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />}
+                : <TimeRemain setDuration={setDuration} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />}
             </Stack>
             {isAuthor && (
               <Tooltip title={t('poll.quizPresenterMode')}>
@@ -332,7 +331,7 @@ export default function QuizSession () {
         )}
         {done
           ? participated
-            ? <ScoreScreen score={score} total={data.questions.length} questions={data.questions} answers={answers} blind={data.blind} stats={data.stats} sessionClosed={sessionClosed} createdAt={data.createdAt} durationMinutes={data.durationMinutes} closedAt={data.closedAt} duration={duration} setDuration={setDuration} title={data.title} />
+            ? <ScoreScreen score={score} total={data.questions.length} questions={data.questions} answers={answers} blind={data.blind} stats={data.stats} sessionClosed={sessionClosed} createdAt={data.createdAt} durationMinutes={data.durationMinutes} closedAt={data.closedAt} setDuration={setDuration} title={data.title} />
             : (
               <Box component={Paper} variant='outlined' elevation={0} p={3} sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
                 <Typography variant='h6' fontWeight={700}>{t('poll.quizSessionDidNotParticipate')}</Typography>

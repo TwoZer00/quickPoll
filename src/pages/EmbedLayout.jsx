@@ -1,29 +1,19 @@
 import { CssBaseline, ThemeProvider } from '@mui/material'
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 import useColorMode, { ColorModeProvider } from '../hook/useColorMode'
 import { buildTheme } from '../utils/theme'
-import { supabase } from '../supabase/init'
+import useIsolatedAuth from '../hook/useIsolatedAuth'
 
 const VALID_THEMES = ['light', 'dark']
 
-function EmbedLayoutInner () {
+export function IsolatedLayoutInner () {
   const { mode: systemMode } = useColorMode()
   const [searchParams] = useSearchParams()
   const paramTheme = searchParams.get('theme')
   const mode = VALID_THEMES.includes(paramTheme) ? paramTheme : systemMode
   const theme = useMemo(() => buildTheme(mode), [mode])
-  const [authReady, setAuthReady] = useState(false)
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        supabase.auth.signInAnonymously().then(() => setAuthReady(true))
-      } else {
-        setAuthReady(true)
-      }
-    })
-  }, [])
+  const { authReady } = useIsolatedAuth()
 
   return (
     <ThemeProvider theme={theme}>
@@ -42,7 +32,7 @@ export default function EmbedLayout () {
   }, [])
   return (
     <ColorModeProvider>
-      <EmbedLayoutInner />
+      <IsolatedLayoutInner />
     </ColorModeProvider>
   )
 }

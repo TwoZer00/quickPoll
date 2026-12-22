@@ -16,7 +16,6 @@ export default function PresentQuizResults ({ data, questions, liveUserVotes, fi
   const [currentIndex, setCurrentIndex] = useState(0)
   const [showLeaderboard, setShowLeaderboard] = useState(finished)
   const [showQr, setShowQr] = useState(false)
-  const [duration, setDuration] = useState()
 
   const currentQuestion = questions[currentIndex]
   const completions = Object.values(liveUserVotes).filter(uv => questions.every(q => uv[q.id])).length
@@ -47,7 +46,7 @@ export default function PresentQuizResults ({ data, questions, liveUserVotes, fi
           <Stack direction='row' gap={1} alignItems='center'>
             {finished
               ? <Chip size='small' variant='outlined' color='error' label={t('poll.closed')} />
-              : <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />}
+              : <TimeRemain setDuration={() => {}} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />}
             <Chip size='small' variant='outlined' label={t('poll.quizSessionCompletions', { n: completions })} />
           </Stack>
         </Stack>

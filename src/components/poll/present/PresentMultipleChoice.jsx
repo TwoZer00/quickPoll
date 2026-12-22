@@ -53,7 +53,7 @@ export default function PresentMultipleChoice ({ data, id }) {
           {data.description && <CollapsibleDescription text={data.description} />}
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
-              ? <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              ? <TimeRemain setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
             {total > 0 && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />}
           </Stack>

@@ -20,6 +20,7 @@ import CollapsibleDescription from '../components/CollapsibleDescription'
 import PropTypes from 'prop-types'
 import usePollControls from '../hook/usePollControls'
 import useCurrentUserId from '../hook/useCurrentUserId'
+import usePollClosed from '../hook/usePollClosed'
 import PollControlDialogs from '../components/poll/PollControlDialogs'
 import CloseVoteIcon from '../components/poll/CloseVoteIcon'
 import WordCloudPoll from '../components/poll/WordCloudPoll'
@@ -97,6 +98,14 @@ export default function Poll () {
     setMessage
   })
   const authorId = useCurrentUserId()
+  const [realtimeClosed] = usePollClosed(id, data.closed)
+  useEffect(() => {
+    if (realtimeClosed && !data.closed) {
+      setData(v => ({ ...v, closed: true }))
+      setMessage({ message: t('poll.justClosed'), severity: 'info' })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to realtimeClosed flipping to true
+  }, [realtimeClosed])
   const isAuthor = authorId === data.author_id
   const isBlind = data.blind && !data.closed
   const [searchParams] = useSearchParams()
@@ -138,7 +147,7 @@ export default function Poll () {
                   {!data?.closed
                     ? (
                       <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
-                        <TimeRemain duration={duration} setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+                        <TimeRemain setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
                         {totalVotes > 0 && !isVoted && !peekResults && !isBlind && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
                         {isBlind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
                         {isAuthor && data.deleteDelayMinutes !== null && <Tooltip title={data.deleteDelayMinutes === 0 ? t('poll.deletingSoon') : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}><DeleteForeverIcon sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}

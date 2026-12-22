@@ -46,10 +46,11 @@ export default function RankingPoll ({ data, id, setMessage }) {
   const [submitted, setSubmitted] = useState(false)
   const [state, setState] = useState(REQUEST_STATE.none)
   const [duration, setDuration] = useState()
+  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
   const [closed, setClosed] = usePollClosed(id, data.closed)
   const authorId = useCurrentUserId()
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
@@ -114,7 +115,7 @@ export default function RankingPoll ({ data, id, setMessage }) {
         </Stack>
         <CollapsibleDescription text={data?.description} />
         {!closed
-          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />{voters.size > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />}{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
+          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />{voters.size > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />}{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
           : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
       <Box px={2.5} py={2} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

@@ -22,7 +22,6 @@ export default function PresentQuizActive ({
   const [showLeaderboard, setShowLeaderboard] = useState(false)
   const [revealed, setRevealed] = useState(false)
   const [showQr, setShowQr] = useState(false)
-  const [duration, setDuration] = useState()
 
   const currentQuestion = questions[currentIndex]
   const liveRespondedCount = currentQuestion
@@ -50,7 +49,7 @@ export default function PresentQuizActive ({
         <Stack gap={1}>
           <Typography variant='h4' fontWeight={700}>{data.title}</Typography>
           <Stack direction='row' gap={1} alignItems='center'>
-            <TimeRemain duration={duration} setDuration={setDuration} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />
+            <TimeRemain setDuration={() => {}} date={data.createdAt.seconds * 1000} durationMinutes={data.durationMinutes} />
             <Chip size='small' variant='outlined' label={`${t('poll.quizPresenterResponded', { n: liveRespondedCount })} ${t('poll.quizPresenterOf', { total: Object.keys(liveUserVotes).length || '?' })}`} />
           </Stack>
         </Stack>

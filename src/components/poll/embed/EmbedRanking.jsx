@@ -9,6 +9,7 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSe
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import usePollClosed from '../../../hook/usePollClosed'
+import useTableChannel from '../../../hook/useTableChannel'
 import TimeRemain from '../TimeRemain'
 import GoogleAd from '../../GoogleAd'
 import PropTypes from 'prop-types'
@@ -55,6 +56,9 @@ export default function EmbedRanking ({ data, id }) {
       }
     })
   }, [id, data.options])
+  useTableChannel('ranking_responses', id, () => getRankingResponses(id).then(({ userRanking }) => {
+    if (userRanking.length > 0) setItems(userRanking.map(optId => data.options.find(o => o.id === optId)).filter(Boolean))
+  }).catch(() => {}))
 
   useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
@@ -89,7 +93,7 @@ export default function EmbedRanking ({ data, id }) {
             </MuiLink>
           </Stack>
           {!closed
-            ? <TimeRemain duration={duration} setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            ? <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
             : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
           {!closed && !submitted
             ? (

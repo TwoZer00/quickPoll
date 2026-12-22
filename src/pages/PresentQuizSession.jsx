@@ -32,6 +32,8 @@ export default function PresentQuizSession () {
   const s = useRef({ currentIndex: 0, autoTimer: 30, questionsLength: questions.length })
   s.current.questionsLength = questions.length
 
+  // Reading i18n.language directly is intentional: PresentLayout has no /:lang route param,
+  // so useParams() is unavailable here. i18n is already initialized at this point.
   const lang = i18n.language?.slice(0, 2) || 'en'
   const quizUrl = `${window.location.origin}/${lang}/quiz/${data.id}`
 

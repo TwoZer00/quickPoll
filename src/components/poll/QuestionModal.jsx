@@ -7,7 +7,7 @@ import { getDominantColor } from '../../utils/color'
 
 const EMPTY_OPTIONS = [{ index: 0 }, { index: 1 }]
 
-export default function QuestionModal ({ open, onClose, onSave, editingQuestion, setMessage }) {
+export default function QuestionModal ({ open, onClose, onSave, editingQuestion, questionIndex, setMessage }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState('')
   const [explanation, setExplanation] = useState('')
@@ -58,14 +58,15 @@ export default function QuestionModal ({ open, onClose, onSave, editingQuestion,
   }
 
   const handleSave = () => {
+    const n = questionIndex != null ? questionIndex + 1 : '?'
     if (!title.trim() || title.trim().length < 3) {
-      setMessage({ message: t('create.errors.quizQuestionNeedTitle', { n: '?' }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNeedTitle', { n }), severity: 'error' }); return
     }
     if (options.filter(o => o.value?.trim()).length < 2) {
-      setMessage({ message: t('create.errors.quizQuestionNeedOptions', { n: '?' }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNeedOptions', { n }), severity: 'error' }); return
     }
     if (!options.some(o => o.is_correct)) {
-      setMessage({ message: t('create.errors.quizQuestionNoCorrect', { n: '?' }), severity: 'error' }); return
+      setMessage({ message: t('create.errors.quizQuestionNoCorrect', { n }), severity: 'error' }); return
     }
     onSave({
       uid: editingQuestion?.uid ?? crypto.randomUUID(),
@@ -176,5 +177,6 @@ QuestionModal.propTypes = {
   onClose: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
   editingQuestion: PropTypes.object,
+  questionIndex: PropTypes.number,
   setMessage: PropTypes.func.isRequired
 }

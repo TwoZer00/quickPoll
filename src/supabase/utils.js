@@ -263,7 +263,7 @@ async function setRatingResponse ({ pollId, value }) {
   }
 }
 
-async function createQuizSession ({ title, description, questions, durationMinutes = 30, blind = false, deleteDelayMinutes = null }) {
+async function createQuizSession ({ title, description, questions, durationMinutes = 30, anonymous = false, blind = false, deleteDelayMinutes = null }) {
   if (title.length < 3 || title.length > 200) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid title')
   if (!questions || questions.length < 1) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'At least one question required')
   const safeDuration = QUIZ_SESSION_ALLOWED_DURATIONS.reduce((prev, curr) => Math.abs(curr - durationMinutes) < Math.abs(prev - durationMinutes) ? curr : prev)
@@ -273,7 +273,7 @@ async function createQuizSession ({ title, description, questions, durationMinut
   // Create a placeholder session first to get the id for session_id FK on polls
   const { data: session, error: sessionError } = await supabase
     .from('quiz_sessions')
-    .insert({ title, description: description || null, author_id: user.id, duration_minutes: safeDuration, blind, delete_delay_minutes: deleteDelayMinutes, poll_ids: [] })
+    .insert({ title, description: description || null, author_id: anonymous ? null : user.id, duration_minutes: safeDuration, blind, delete_delay_minutes: deleteDelayMinutes, poll_ids: [] })
     .select('id')
     .single()
   if (sessionError) throw CError.fromError(sessionError)
@@ -282,7 +282,7 @@ async function createQuizSession ({ title, description, questions, durationMinut
   for (const q of questions) {
     const { data: poll, error: pollError } = await supabase
       .from('polls')
-      .insert({ title: q.title, author_id: user.id, duration_minutes: safeDuration, poll_type: 'quiz', blind, delete_delay_minutes: deleteDelayMinutes, image_url: q.imageUrl || null, explanation: q.explanation || null, session_id: session.id })
+      .insert({ title: q.title, author_id: anonymous ? null : user.id, duration_minutes: safeDuration, poll_type: 'quiz', blind, delete_delay_minutes: deleteDelayMinutes, image_url: q.imageUrl || null, explanation: q.explanation || null, session_id: session.id })
       .select('id')
       .single()
     if (pollError) throw CError.fromError(pollError)

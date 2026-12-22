@@ -12,12 +12,13 @@ export default {
   },
   home: {
     title: 'Instant polls, real results',
-    subtitle: 'No account, no paywall. Create a poll in seconds and share it with anyone.',
+    subtitle: 'Create a poll in seconds. No account, no paywall, no limits.',
     createBtn: 'Create a Poll',
     features: {
-      anonymous: { label: 'No account needed', desc: 'Free forever, no sign-up' },
-      blind: { label: 'Live results', desc: 'Watch votes come in real time' },
-      selfDestruct: { label: 'Everything included', desc: 'QR, embed, CSV — all free' }
+      noSignup: { label: 'No sign-up required', desc: 'Anonymous by default' },
+      blind: { label: 'Blind polls', desc: 'Results hidden until close' },
+      selfDestruct: { label: 'Real-time results', desc: 'Watch votes come in live' },
+      allFree: { label: 'All free', desc: 'QR, embed, CSV, word cloud' }
     }
   },
   create: {
@@ -248,7 +249,12 @@ export default {
     images: 'Images',
     voteTooltip: 'Try it! Cast your vote',
     tryIt: 'Try it out',
-    reset: 'Reset'
+    reset: 'Reset',
+    typeMultiple: 'Choice',
+    typeWordCloud: 'Cloud',
+    typeRating: 'Rating',
+    typeRanking: 'Ranking',
+    typeQuiz: 'Quiz'
   },
   error: {
     tryAgain: 'Try going back or refreshing the page.',

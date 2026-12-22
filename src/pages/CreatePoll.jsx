@@ -1,4 +1,4 @@
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { Add, Launch, Remove, AddPhotoAlternate, Close, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, WarningAmberRounded, ContentCopy, Webhook, CalendarMonth, Quiz, CheckCircle, RadioButtonUnchecked, Star, FormatListNumbered, Edit, DragIndicator } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, Paper, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 
@@ -43,7 +43,10 @@ QuestionSortableRow.propTypes = { id: PropTypes.string.isRequired, question: Pro
 export default function CreatePoll () {
   const { t } = useTranslation()
   const [options, setOptions] = useState([{ index: 0 }, { index: 1 }])
-  const [pollType, setPollType] = useState('multiple_choice')
+  const VALID_POLL_TYPES = ['multiple_choice', 'word_cloud', 'quiz_session', 'rating', 'ranking']
+  const [searchParams] = useSearchParams()
+  const initialType = VALID_POLL_TYPES.includes(searchParams.get('type')) ? searchParams.get('type') : 'multiple_choice'
+  const [pollType, setPollType] = useState(initialType)
   const idPoll = useRef()
   const [titleError, setTitleError] = useState('')
   const [duration, setDuration] = useState(30)

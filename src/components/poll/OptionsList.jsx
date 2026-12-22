@@ -11,7 +11,7 @@ import BarChartView from '../charts/BarChartView'
 import FadeScroll from '../FadeScroll'
 import { POLL_VIEW_OPTIONS } from '../../const/Const'
 
-const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize }) => {
+const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize, headerExtra }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
@@ -63,46 +63,53 @@ const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, dis
 
   return (
     <>
-      {showResult && total > 0 && (
-        <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1} flexWrap='wrap' sx={{ px: 2.5, pt: 1.5, pb: 1.5, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction='row' alignItems='center' gap={1}>
-            <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />
-            {isVoted && !poll.closed && <Chip icon={<CheckCircle fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{t('poll.voted')}</Typography>} size='small' color='success' variant='outlined' />}
-          </Stack>
-          <ToggleButtonGroup
-            size='small' value={viewMode} exclusive onChange={handleViewChange}
-            sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '20px !important', px: 2, minWidth: 48, minHeight: 48, border: '1px solid', borderColor: 'divider' } }}
-            aria-label='Results view'
-          >
-            {!poll.closed && (
-              <ToggleButton
-                value='vote'
-                aria-label='Vote view'
-                sx={!isVoted && forceShowResult && viewMode !== 'vote'
-                  ? {
-                      position: 'relative',
-                      '&::after': {
-                        content: '""',
-                        position: 'absolute',
-                        inset: 0,
-                        borderRadius: 'inherit',
-                        border: '2px solid',
-                        borderColor: 'primary.main',
-                        animation: 'ringPulse 1.5s ease-out infinite'
-                      },
-                      '@keyframes ringPulse': {
-                        '0%': { transform: 'scale(1)', opacity: 0.8 },
-                        '100%': { transform: 'scale(1.6)', opacity: 0 }
-                      }
-                    }
-                  : {}}
+      {((showResult && total > 0) || headerExtra) && (
+        <Stack direction='column' sx={{ flexShrink: 0 }}>
+          {showResult && total > 0 && (
+            <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1} flexWrap='wrap' sx={{ px: 2.5, pt: 1.5, pb: 1.5 }}>
+              <Stack direction='row' alignItems='center' gap={1}>
+                <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />
+                {isVoted && !poll.closed && <Chip icon={<CheckCircle fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{t('poll.voted')}</Typography>} size='small' color='success' variant='outlined' />}
+              </Stack>
+              <ToggleButtonGroup
+                size='small' value={viewMode} exclusive onChange={handleViewChange}
+                sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '20px !important', px: 2, minWidth: 48, minHeight: 48, border: '1px solid', borderColor: 'divider' } }}
+                aria-label='Results view'
               >
-                <BallotOutlined fontSize='small' />
-              </ToggleButton>
-            )}
-            <ToggleButton value='bars' aria-label='Bar chart'><BarChartIcon fontSize='small' /></ToggleButton>
-            <ToggleButton value='pie' aria-label='Pie chart'><DonutLarge fontSize='small' /></ToggleButton>
-          </ToggleButtonGroup>
+                {!poll.closed && (
+                  <ToggleButton
+                    value='vote'
+                    aria-label='Vote view'
+                    sx={!isVoted && forceShowResult && viewMode !== 'vote'
+                      ? {
+                          position: 'relative',
+                          '&::after': {
+                            content: '""',
+                            position: 'absolute',
+                            inset: 0,
+                            borderRadius: 'inherit',
+                            border: '2px solid',
+                            borderColor: 'primary.main',
+                            animation: 'ringPulse 1.5s ease-out infinite'
+                          },
+                          '@keyframes ringPulse': {
+                            '0%': { transform: 'scale(1)', opacity: 0.8 },
+                            '100%': { transform: 'scale(1.6)', opacity: 0 }
+                          }
+                        }
+                      : {}}
+                  >
+                    <BallotOutlined fontSize='small' />
+                  </ToggleButton>
+                )}
+                <ToggleButton value='bars' aria-label='Bar chart'><BarChartIcon fontSize='small' /></ToggleButton>
+                <ToggleButton value='pie' aria-label='Pie chart'><DonutLarge fontSize='small' /></ToggleButton>
+              </ToggleButtonGroup>
+            </Stack>
+          )}
+          {headerExtra && (
+            <Box>{headerExtra}</Box>
+          )}
         </Stack>
       )}
       <FadeScroll snap={viewMode === 'vote'} sx={{ px: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -151,7 +158,8 @@ OptionsList.propTypes = {
   forceShowResult: PropTypes.bool,
   isVoted: PropTypes.bool,
   onViewChange: PropTypes.func,
-  pieSize: PropTypes.number
+  pieSize: PropTypes.number,
+  headerExtra: PropTypes.node
 }
 
 OptionsContent.propTypes = {

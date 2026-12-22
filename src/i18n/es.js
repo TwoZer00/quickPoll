@@ -12,12 +12,13 @@ export default {
   },
   home: {
     title: 'Encuestas instantáneas, resultados reales',
-    subtitle: 'Sin cuenta, sin pagos. Crea una encuesta en segundos y compártela con cualquiera.',
+    subtitle: 'Crea una encuesta en segundos. Sin cuenta, sin pagos, sin límites.',
     createBtn: 'Crear encuesta',
     features: {
-      anonymous: { label: 'Sin cuenta', desc: 'Gratis para siempre, sin registro' },
-      blind: { label: 'Resultados en vivo', desc: 'Mira los votos llegar en tiempo real' },
-      selfDestruct: { label: 'Todo incluido', desc: 'QR, embed, CSV — todo gratis' }
+      noSignup: { label: 'Sin registro requerido', desc: 'Anónimo por defecto' },
+      blind: { label: 'Encuestas ciegas', desc: 'Resultados ocultos hasta el cierre' },
+      selfDestruct: { label: 'Resultados en tiempo real', desc: 'Mira los votos llegar en vivo' },
+      allFree: { label: 'Todo gratis', desc: 'QR, embed, CSV, nube de palabras' }
     }
   },
   create: {
@@ -248,7 +249,12 @@ export default {
     images: 'Imágenes',
     voteTooltip: '¡Pruébalo! Emite tu voto',
     tryIt: 'Pruébalo',
-    reset: 'Reiniciar'
+    reset: 'Reiniciar',
+    typeMultiple: 'Opción',
+    typeWordCloud: 'Nube',
+    typeRating: 'Valoración',
+    typeRanking: 'Ranking',
+    typeQuiz: 'Quiz'
   },
   error: {
     tryAgain: 'Intenta volver atrás o recargar la página.',

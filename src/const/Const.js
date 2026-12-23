@@ -1,7 +1,7 @@
 export const POLL_DURATION_MINUTES = 30
 export const POLL_DURATION_SECONDS = POLL_DURATION_MINUTES * 60
 
-export const POLL_DURATION_OPTIONS = [15, 30, 60]
+export const POLL_DURATION_OPTIONS = [15, 30, 60, 360, 1440]
 
 export const ERROR_CODES = {
   INVALID_DATA: 17,

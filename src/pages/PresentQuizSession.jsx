@@ -119,7 +119,7 @@ export default function PresentQuizSession () {
       setRevealing(false)
       handleNextRef.current()
     }, 3000)
-  }, [timeLeft, mode, running]) // eslint-disable-line react-hooks/exhaustive-deps -- handleNextRef.current is a stable ref; adding it would cause spurious re-runs
+  }, [timeLeft, mode, running])
 
   if (mode === 'results' || finished) {
     return (

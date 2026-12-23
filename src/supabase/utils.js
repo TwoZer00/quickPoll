@@ -153,14 +153,14 @@ async function getResults (id) {
     .eq('poll_id', id)
   if (error) throw CError.fromError(error)
 
-  const { data: votes } = await supabase
-    .from('votes')
-    .select('option_id')
+  const { data: counts } = await supabase
+    .from('vote_counts')
+    .select('option_id, votes')
     .eq('poll_id', id)
 
   return opts.map(o => ({
     ...o,
-    votes: votes?.filter(v => v.option_id === o.id).length ?? 0
+    votes: counts?.find(c => c.option_id === o.id)?.votes ?? 0
   }))
 }
 
@@ -229,10 +229,8 @@ async function getRankingResponses (pollId) {
 
 async function setRankingResponse ({ pollId, orderedOptionIds }) {
   const user = await ensureAuth()
-  // delete previous ranking then insert new one
-  await supabase.from('ranking_responses').delete().eq('poll_id', pollId).eq('user_id', user.id)
   const rows = orderedOptionIds.map((optionId, i) => ({ poll_id: pollId, user_id: user.id, option_id: optionId, position: i + 1 }))
-  const { error } = await supabase.from('ranking_responses').insert(rows)
+  const { error } = await supabase.from('ranking_responses').upsert(rows, { onConflict: 'poll_id,user_id,option_id' })
   if (error) {
     if (error.code === '42501') throw CError.fromCode(ERROR_CODES.POLL_CLOSED)
     throw CError.fromError(error)

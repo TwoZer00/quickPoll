@@ -11,7 +11,7 @@
     "build": "node scripts/infisical-run.mjs vite build",
     "test": "vitest",
     "test:run": "vitest run",
-    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 20",
+    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "node scripts/infisical-run.mjs vite preview",
     "screenshot": "node scripts/screenshot.mjs",
     "prepare": "husky"
@@ -37,7 +37,6 @@
     "react-dom": "^18.2.0",
     "react-i18next": "^17.0.14",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.8.1",
     "standard": "^17.1.0"
   },
   "lint-staged": {

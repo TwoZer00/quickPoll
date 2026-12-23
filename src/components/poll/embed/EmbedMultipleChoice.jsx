@@ -57,7 +57,7 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
       })
   }
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setData(v => ({ ...v, closed: true })) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setData is stable; only react to duration hitting 0
+  useEffect(() => { if (duration !== undefined && duration <= 0) setData(v => ({ ...v, closed: true })) }, [duration])
   useEffect(() => { if (data?.closed && !isVoted) setOption('-1') }, [data]) // eslint-disable-line react-hooks/exhaustive-deps -- isVoted intentionally excluded; only sync option when poll closes
 
   const [pollClosed] = usePollClosed(id, data.closed)

@@ -1,10 +1,10 @@
 # Política de Privacidad
 
-**Última actualización:** Junio 2025
+**Última actualización:** Diciembre 2026
 
 ## 1. Descripción general
 
-QuickPoll ("nosotros") ofrece una plataforma para crear y participar en encuestas disponibles durante 30 minutos. Al cerrarse, los resultados se hacen públicos.
+QuickPoll ("nosotros") ofrece una plataforma para crear y participar en encuestas de múltiples tipos (opción múltiple, nube de palabras, valoración, ranking, quiz y sesiones de quiz). Las encuestas tienen una duración configurable y se cierran automáticamente al expirar ese tiempo.
 
 Valoramos tu privacidad y nos comprometemos a proteger cualquier información recopilada al usar nuestro servicio.
 
@@ -18,6 +18,8 @@ Al usar QuickPoll:
 - Usamos **inicio de sesión anónimo**, por lo que no recopilamos información personal como nombre, correo electrónico o datos de contacto.
 - Usamos **Cloudinary** para alojar imágenes adjuntas a las opciones de encuesta.
 - Usamos **Umami Analytics** para análisis de uso respetuoso con la privacidad — sin cookies, sin datos personales, sin rastreo entre sitios.
+- Si el creador de una encuesta configura un **webhook**, QuickPoll enviará los resultados mediante POST a la URL externa que haya indicado al cerrarse la encuesta. No controlamos esos endpoints externos.
+- Si accedes a QuickPoll a través de la **API pública**, la aplicación consumidora puede enviar un `external_user_id` para identificar votantes en su sistema. QuickPoll almacena este identificador únicamente para garantizar la unicidad del voto y no lo vincula a ninguna identidad personal.
 
 ## 3. Cómo usamos la información
 
@@ -31,17 +33,23 @@ Usamos los datos recopilados para:
 
 ## 4. Cookies y almacenamiento local
 
-QuickPoll usa `localStorage` para recordar las encuestas que creaste o en las que votaste, tu preferencia de idioma y ajustes de visualización. No se usan cookies de rastreo.
+QuickPoll usa `localStorage` para recordar las encuestas que creaste o en las que votaste (historial persistente que sobrevive al reinicio del navegador), tu preferencia de idioma y ajustes de visualización. No se usan cookies de rastreo.
 
 ## 5. Almacenamiento y seguridad de datos
 
 - Tus datos se almacenan de forma segura en la infraestructura de Supabase (PostgreSQL en AWS).
 - Nos apoyamos en la seguridad integrada de Supabase, políticas RLS y cifrado para proteger los datos.
 - Las respuestas a encuestas se conservan el tiempo necesario para el funcionamiento del servicio.
+- Si una encuesta se crea con **autodestrucción** activada, todos los datos asociados (preguntas, opciones, respuestas) se eliminan de forma permanente y automática tras el retraso configurado.
 
 ## 6. Datos públicos
 
-Todos los resultados de encuestas se hacen **públicos** al cerrarse. No incluyas información personal o sensible en tus preguntas o respuestas si no deseas que sea compartida.
+Los resultados de las encuestas se hacen **públicos** al cerrarse, salvo que:
+
+- La encuesta tenga **autodestrucción** activada — en ese caso todos los datos se eliminan permanentemente y no quedan resultados públicos.
+- La encuesta sea **ciega** — los resultados permanecen ocultos para los participantes mientras la encuesta está abierta, pero se hacen públicos al cerrarse (salvo que también tenga autodestrucción activada).
+
+No incluyas información personal o sensible en tus preguntas o respuestas si no deseas que sea compartida.
 
 ## 7. Privacidad de menores
 

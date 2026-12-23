@@ -1,5 +1,5 @@
 import { Add, AddPhotoAlternate, CheckCircle, Close, RadioButtonUnchecked, Remove } from '@mui/icons-material'
-import { Box, Button, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, InputAdornment, TextField, Tooltip } from '@mui/material'
 import PropTypes from 'prop-types'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,21 +40,8 @@ export default function OptionsEditor ({ options, setOptions, hasCorrectAnswer, 
 
   return (
     <>
-      {showCorrectToggle && (
-        <Stack direction='row' alignItems='center' justifyContent='space-between'>
-          <Typography variant='caption' color='text.secondary'>{t('create.quizCorrectToggleHint')}</Typography>
-          <Button
-            size='small' disableRipple
-            onClick={() => { setHasCorrectAnswer(v => !v); setOptions(prev => prev.map(o => ({ ...o, is_correct: false }))) }}
-            sx={{ color: hasCorrectAnswer ? 'success.main' : 'text.disabled', textTransform: 'none', flexShrink: 0, ml: 1 }}
-          >
-            <CheckCircle fontSize='small' sx={{ mr: 0.5 }} />
-            {t('create.quizCorrectToggle')}
-          </Button>
-        </Stack>
-      )}
       <Box ref={optionsRef} tabIndex={-1} display='flex' flexDirection='column' gap={2} sx={{ py: 1 }}>
-        {options.map(item => (
+        {options.map((item) => (
           <Box key={item.index} display='flex' flexDirection='column' gap={1.5}>
             {item.imagePreview && (
               <Box position='relative' sx={{ width: '100%', height: 140, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
@@ -106,9 +93,11 @@ export default function OptionsEditor ({ options, setOptions, hasCorrectAnswer, 
           </Box>
         ))}
       </Box>
-      <Button startIcon={<Add />} onClick={handleAdd} sx={{ alignSelf: 'flex-start' }}>
-        {t('create.addOption')}
-      </Button>
+      <Box display='flex' alignItems='center'>
+        <Button startIcon={<Add />} onClick={handleAdd} sx={{ alignSelf: 'flex-start' }}>
+          {t('create.addOption')}
+        </Button>
+      </Box>
     </>
   )
 }

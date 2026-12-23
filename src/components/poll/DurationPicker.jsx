@@ -23,21 +23,23 @@ export default function DurationPicker ({ duration, setDuration }) {
   return (
     <Box display='flex' flexDirection='column' gap={0.75}>
       <Typography variant='caption' color='text.secondary'>{t('create.durationLabel')}</Typography>
-      <Box sx={{ display: 'flex', gap: 0.75 }}>
-        <ToggleButtonGroup
-          value={isCustomDuration ? null : duration} exclusive onChange={(_, v) => v && setDuration(v)} size='small'
-          sx={{ flex: 1, '& .MuiToggleButton-root': { flex: 1, border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, transition: 'all 0.2s ease' } }}
-        >
-          {POLL_DURATION_OPTIONS.map(min => {
-            const opt = t(`create.durationOptions.${min}`, { returnObjects: true })
-            return <ToggleButton key={min} value={min}>{opt.label} · {opt.time}</ToggleButton>
-          })}
-        </ToggleButtonGroup>
+      <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'stretch' }}>
+        <Box sx={{ overflowX: 'auto', flex: 1, pb: 0.25 }}>
+          <ToggleButtonGroup
+            value={isCustomDuration ? null : duration} exclusive onChange={(_, v) => v && setDuration(v)} size='small'
+            sx={{ '& .MuiToggleButton-root': { border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, px: 1, whiteSpace: 'nowrap', flexShrink: 0, transition: 'all 0.2s ease' } }}
+          >
+            {POLL_DURATION_OPTIONS.map(min => {
+              const opt = t(`create.durationOptions.${min}`, { returnObjects: true })
+              return <ToggleButton key={min} value={min}>{opt.label} · {opt.time}</ToggleButton>
+            })}
+          </ToggleButtonGroup>
+        </Box>
         <Tooltip title={t('create.customDuration')}>
           <ToggleButton
             value='custom' selected={isCustomDuration} size='small'
             onClick={(e) => { setCalendarAnchor(e.currentTarget); setSelectedDay(null) }}
-            sx={{ border: '1px solid', borderColor: 'divider', px: 1.5, gap: 0.5, textTransform: 'none', whiteSpace: 'nowrap' }}
+            sx={{ border: '1px solid', borderColor: 'divider', px: 1.5, gap: 0.5, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             <CalendarMonth fontSize='small' />
             {isCustomDuration && (

@@ -1,5 +1,5 @@
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { Add, Launch, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, ContentCopy, Webhook, Quiz, CheckCircle, Star, FormatListNumbered, Edit, DragIndicator, Remove, Close } from '@mui/icons-material'
+import { Add, Launch, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, ContentCopy, Webhook, Quiz, CheckCircle, RadioButtonUnchecked, Star, FormatListNumbered, Edit, DragIndicator, Remove, Close } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, LinearProgress, Link, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -357,14 +357,28 @@ export default function CreatePoll () {
           <Divider />
 
           {(pollType === 'multiple_choice' || pollType === 'ranking') && (
-            <OptionsEditor
-              options={options}
-              setOptions={setOptions}
-              hasCorrectAnswer={hasCorrectAnswer}
-              setHasCorrectAnswer={setHasCorrectAnswer}
-              setMessage={setMessage}
-              showCorrectToggle={pollType === 'multiple_choice'}
-            />
+            <Box display='flex' flexDirection='column' gap={1}>
+              {pollType === 'multiple_choice' && (
+                <Button
+                  size='small' disableRipple
+                  onClick={() => { setHasCorrectAnswer(v => !v); setOptions(prev => prev.map(o => ({ ...o, is_correct: false }))) }}
+                  sx={{ alignSelf: 'flex-start', textTransform: 'none', p: 0, color: hasCorrectAnswer ? 'success.main' : 'text.disabled', '&:hover': { background: 'none', color: hasCorrectAnswer ? 'success.dark' : 'text.secondary' } }}
+                >
+                  {hasCorrectAnswer
+                    ? <CheckCircle sx={{ fontSize: 14, mr: 0.5 }} />
+                    : <RadioButtonUnchecked sx={{ fontSize: 14, mr: 0.5 }} />}
+                  <Typography variant='caption'>{t('create.quizCorrectToggle')}</Typography>
+                </Button>
+              )}
+              <OptionsEditor
+                options={options}
+                setOptions={setOptions}
+                hasCorrectAnswer={hasCorrectAnswer}
+                setHasCorrectAnswer={setHasCorrectAnswer}
+                setMessage={setMessage}
+                showCorrectToggle={false}
+              />
+            </Box>
           )}
 
           {pollType === 'word_cloud' && (

@@ -240,6 +240,19 @@ El agente ejecuta scripts de validación sin pedir confirmación al usuario:
 - **Fix automático**: `npx eslint <archivos> --fix` — para errores de formato corregibles automáticamente
 - **Git**: `git add`, `git commit`, `git push` — al completar una unidad de trabajo coherente
 
+### Documentos legales — revisión obligatoria
+
+Antes de hacer commit de cualquier cambio que afecte las siguientes áreas, el agente debe revisar si `public/pp.md`, `public/pp.es.md`, `public/tos.md` y `public/tos.es.md` requieren actualización:
+
+- Nuevos tipos de poll o features visibles al usuario
+- Nuevos servicios de terceros (analytics, hosting, storage, etc.)
+- Cambios en cómo se almacenan, retienen o eliminan datos (self-destruct, retención, exportación)
+- Cambios en la API pública o webhooks
+- Cambios en autenticación o anonimato
+- Cambios en `localStorage` (qué se guarda, cuándo se borra)
+
+Si alguno de esos archivos requiere cambios, actualizarlos en el mismo commit e incluir la fecha de actualización real (`**Last Updated:** <mes> <año>` / `**Última actualización:** <mes> <año>`).
+
 Solo se interrumpe al usuario cuando:
 - Hay errores de lint que requieren decisión de diseño (no son auto-fixables)
 - Los tests fallan por un motivo no obvio

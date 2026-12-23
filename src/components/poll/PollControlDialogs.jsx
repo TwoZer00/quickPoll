@@ -34,7 +34,7 @@ export default function PollControlDialogs ({
               sx={{ '& .MuiToggleButton-root': { px: 2, border: '1px solid', borderColor: 'divider', textTransform: 'none' } }}
             >
               {EXTEND_OPTIONS.map(m => (
-                <ToggleButton key={m} value={m}>+{m}m</ToggleButton>
+                <ToggleButton key={m} value={m}>{t('poll.extendOption', { n: m })}</ToggleButton>
               ))}
             </ToggleButtonGroup>
           </Stack>

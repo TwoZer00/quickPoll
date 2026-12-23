@@ -59,6 +59,7 @@ export default {
     quizQuestionExplanationHint: 'Se muestra al responder si los resultados no son ciegos',
     quizNoQuestions: 'Agrega al menos una pregunta',
     quizSaveQuestion: 'Guardar pregunta',
+    quizQuestionOpts: '{{n}} opts',
     quizSessionTitle: 'Título del quiz',
     ratingScaleLabel: 'Escala de valoración',
     ratingScale5: '1 – 5 (estrellas)',
@@ -152,6 +153,7 @@ export default {
     extendPoll: 'Extender encuesta',
     extendConfirmTitle: '¿Extender encuesta?',
     extendConfirmBody: 'Agrega más tiempo para mantener la votación abierta.',
+    extendOption: '+{{n}}m',
     showMore: 'Ver más',
     showLess: 'Ver menos',
     quizCorrect: '¡Correcto! 🎉',
@@ -228,7 +230,8 @@ export default {
     embedPoll: 'Insertar encuesta',
     presentMode: 'Modo presentación',
     qrCode: 'Código QR',
-    downloadQR: 'Descargar PNG'
+    downloadQR: 'Descargar PNG',
+    embedThemeAuto: 'Auto'
   },
   time: {
     minLeft: '{{n}} min restantes',
@@ -279,6 +282,8 @@ export default {
     madeBy: 'Hecho por'
   },
   common: {
+    pollStatusClosed: 'Cerrada',
+    pollStatusOpen: 'Abierta',
     cancel: 'Cancelar'
   },
   errors: {

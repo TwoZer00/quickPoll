@@ -59,6 +59,7 @@ export default {
     quizQuestionExplanationHint: 'Shown after answering if results are not blind',
     quizNoQuestions: 'Add at least one question',
     quizSaveQuestion: 'Save question',
+    quizQuestionOpts: '{{n}} opts',
     quizSessionTitle: 'Quiz title',
     ratingScaleLabel: 'Rating scale',
     ratingScale5: '1 – 5 (stars)',
@@ -152,6 +153,7 @@ export default {
     extendPoll: 'Extend poll',
     extendConfirmTitle: 'Extend poll?',
     extendConfirmBody: 'Add more time to keep voting open.',
+    extendOption: '+{{n}}m',
     showMore: 'Show more',
     showLess: 'Show less',
     quizCorrect: 'Correct! 🎉',
@@ -228,7 +230,8 @@ export default {
     embedPoll: 'Embed poll',
     presentMode: 'Present mode',
     qrCode: 'QR Code',
-    downloadQR: 'Download PNG'
+    downloadQR: 'Download PNG',
+    embedThemeAuto: 'Auto'
   },
   time: {
     minLeft: '{{n}} min left',
@@ -279,6 +282,8 @@ export default {
     madeBy: 'Made by'
   },
   common: {
+    pollStatusClosed: 'Closed',
+    pollStatusOpen: 'Open',
     cancel: 'Cancel'
   },
   errors: {

@@ -22,6 +22,7 @@ import dayjs from 'dayjs'
 
 function QuestionSortableRow ({ id, question, index, onEdit, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const { t } = useTranslation()
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0 : 1 }
   return (
     <Box ref={setNodeRef} style={style} sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.25, border: '1px solid', borderColor: isDragging ? 'primary.main' : 'divider', borderRadius: 1.5, bgcolor: isDragging ? 'action.selected' : 'background.paper', userSelect: 'none' }}>
@@ -31,7 +32,7 @@ function QuestionSortableRow ({ id, question, index, onEdit, onRemove }) {
       {question.imagePreview && <Box component='img' src={question.imagePreview} sx={{ width: 32, height: 32, borderRadius: 0.5, objectFit: 'cover', flexShrink: 0 }} />}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant='body2' noWrap>{question.title}</Typography>
-        <Typography variant='caption' color='text.secondary'>{question.options.filter(o => o.value?.trim()).length} opts</Typography>
+        <Typography variant='caption' color='text.secondary'>{t('create.quizQuestionOpts', { n: question.options.filter(o => o.value?.trim()).length })}</Typography>
       </Box>
       <IconButton size='small' onClick={() => onEdit(index)}><Edit fontSize='small' /></IconButton>
       <IconButton size='small' onClick={() => onRemove(index)}><Remove fontSize='small' /></IconButton>
@@ -527,7 +528,7 @@ export default function CreatePoll () {
                             {q.imagePreview && <Box component='img' src={q.imagePreview} sx={{ width: 32, height: 32, borderRadius: 0.5, objectFit: 'cover', flexShrink: 0 }} />}
                             <Box sx={{ flex: 1, minWidth: 0 }}>
                               <Typography variant='body2' noWrap>{q.title}</Typography>
-                              <Typography variant='caption' color='text.secondary'>{q.options.filter(o => o.value?.trim()).length} opts</Typography>
+                              <Typography variant='caption' color='text.secondary'>{t('create.quizQuestionOpts', { n: q.options.filter(o => o.value?.trim()).length })}</Typography>
                             </Box>
                           </Box>
                           )

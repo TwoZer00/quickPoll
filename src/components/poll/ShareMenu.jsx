@@ -147,7 +147,7 @@ const ShareMenu = ({ setMessage, poll, getExportData, hasData = false }) => {
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
             <ToggleButtonGroup value={embedTheme} exclusive onChange={(_, v) => v && setEmbedTheme(v)} size='small'>
-              <ToggleButton value='auto' sx={{ px: 1.5, fontSize: '0.75rem' }}>Auto</ToggleButton>
+              <ToggleButton value='auto' sx={{ px: 1.5, fontSize: '0.75rem' }}>{t('share.embedThemeAuto')}</ToggleButton>
               <ToggleButton value='light'><LightMode fontSize='small' /></ToggleButton>
               <ToggleButton value='dark'><DarkMode fontSize='small' /></ToggleButton>
             </ToggleButtonGroup>

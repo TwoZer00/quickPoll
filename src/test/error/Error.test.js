@@ -21,5 +21,6 @@ describe('CError', () => {
     const err = CError.fromError(source)
     expect(err.message).toBe('db error')
     expect(err.code).toBe('42501')
+    expect(err.cause).toBe(source)
   })
 })

@@ -27,7 +27,7 @@ function Bar ({ option, value, total, color, hasImages, isEntry, scale = 1 }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {option.image
             ? <img src={option.image} alt={option.title} style={{ width: 64 * scale, height: 64 * scale, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
-            : <span style={{ width: dotSize, height: dotSize, borderRadius: '50%', backgroundColor: color, display: 'inline-block', flexShrink: 0 }} />}
+            : <span aria-hidden='true' style={{ width: dotSize, height: dotSize, borderRadius: '50%', backgroundColor: color, display: 'inline-block', flexShrink: 0 }} />}
           <span style={{ fontSize: fs, fontWeight: 500 }}>{option.title}</span>
         </div>
         <span style={{ fontSize: fs, color: '#888', flexShrink: 0, marginLeft: 8 }}>
@@ -88,7 +88,11 @@ const BarChartView = ({ options, voteCounts, scale = 1 }) => {
           </IconButton>
         </Tooltip>
       </div>
-      <div style={{ position: 'relative', height: containerHeight }}>
+      <div
+        role='img'
+        aria-label={sorted.map(opt => `${opt.title}: ${voteCounts[opt.id] || 0} ${t('chart.votes')}, ${total > 0 ? Math.round(((voteCounts[opt.id] || 0) / total) * 100) : 0}%`).join('; ')}
+        style={{ position: 'relative', height: containerHeight }}
+      >
         {transitions((style, opt, _, i) => (
           <animated.div key={opt.id} style={{ position: 'absolute', width: '100%', ...style }}>
             <Bar option={opt} value={voteCounts[opt.id] || 0} total={total} color={opt.color} hasImages={hasImages} isEntry={isEntry} scale={scale} />

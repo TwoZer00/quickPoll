@@ -123,7 +123,7 @@ function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange,
   const hasImages = coloredOptions.some(opt => opt.image)
   return (
     <>
-      <Box sx={{ display: viewMode === 'vote' ? 'block' : 'none' }}>
+      <Box sx={{ display: viewMode === 'vote' ? 'block' : 'none' }} aria-hidden={viewMode !== 'vote'}>
         <RadioGroup name='radio-buttons-group' onChange={handleChange} value={option} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {coloredOptions.map((opt) => (
             <Option key={opt.id} poll={poll} option={opt} voteCount={voteCounts[opt.id] || 0} total={total} showResult={showResult} cardMode={hasImages} selected={option} pctValue={pctMap[opt.id]} />
@@ -134,12 +134,12 @@ function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange,
         <Box display='flex' justifyContent='center' alignItems='center' height={200}><Skeleton variant='circular' width={160} height={160} /></Box>
       )}
       {showResult && dataReady && pieMounted && (
-        <Box sx={{ display: viewMode === 'pie' ? 'block' : 'none' }}>
+        <Box sx={{ display: viewMode === 'pie' ? 'block' : 'none' }} aria-hidden={viewMode !== 'pie'}>
           <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />
         </Box>
       )}
       {showResult && dataReady && barsMounted && (
-        <Box sx={{ display: viewMode === 'bars' ? 'block' : 'none' }}>
+        <Box sx={{ display: viewMode === 'bars' ? 'block' : 'none' }} aria-hidden={viewMode !== 'bars'}>
           <BarChartView options={coloredOptions} voteCounts={voteCounts} />
         </Box>
       )}

@@ -14,8 +14,12 @@ export function ImageLightbox ({ src, alt = '', sx = {} }) {
           component='img'
           src={src}
           alt={alt}
+          tabIndex={0}
+          role='button'
+          aria-label={alt ? `Expand image: ${alt}` : 'Expand image'}
           onLoad={() => setLoaded(true)}
           onClick={() => setOpen(true)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpen(true)}
           sx={{ cursor: 'zoom-in', opacity: loaded ? 1 : 0, transition: 'opacity 0.3s ease', width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       </Box>
@@ -30,6 +34,7 @@ export function ImageLightbox ({ src, alt = '', sx = {} }) {
           <IconButton
             onClick={() => setOpen(false)}
             size='small'
+            aria-label='Close image'
             sx={{ position: 'absolute', top: 8, right: 8, bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', zIndex: 1, '&:hover': { bgcolor: 'rgba(0,0,0,0.75)' } }}
           >
             <Close fontSize='small' />
@@ -75,6 +80,7 @@ export function ZoomableImage ({ src, alt = '', sx = {} }) {
           <IconButton
             onClick={() => setOpen(false)}
             size='small'
+            aria-label='Close image'
             sx={{ position: 'absolute', top: 8, right: 8, bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', zIndex: 1, '&:hover': { bgcolor: 'rgba(0,0,0,0.75)' } }}
           >
             <Close fontSize='small' />

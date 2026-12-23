@@ -63,14 +63,14 @@ export default function Menu ({ openModal }) {
                 {t('nav.createPoll')}
               </Button>
             )}
-            <Button size='small' onClick={(e) => setLangAnchor(e.currentTarget)} endIcon={<ExpandMore fontSize='small' />} sx={{ color: 'text.secondary', fontWeight: 500, gap: 0.5 }}>
-              <currentLang.Flag style={flagSx} />
+            <Button size='small' onClick={(e) => setLangAnchor(e.currentTarget)} aria-label={t('nav.languageSelector', { lang: currentLang.label })} endIcon={<ExpandMore fontSize='small' />} sx={{ color: 'text.secondary', fontWeight: 500, gap: 0.5 }}>
+              <currentLang.Flag aria-hidden='true' style={flagSx} />
               {currentLang.code.toUpperCase()}
             </Button>
             <MuiMenu anchorEl={langAnchor} open={Boolean(langAnchor)} onClose={() => setLangAnchor(null)} slotProps={{ paper: { sx: { borderRadius: 3, minWidth: 140 } } }}>
               {LANGUAGES.map(l => (
                 <MenuItem key={l.code} onClick={() => changeLang(l.code)} selected={currentLang.code === l.code} sx={{ borderRadius: 2, mx: 0.5, gap: 1 }}>
-                  <l.Flag style={flagSx} />
+                  <l.Flag aria-hidden='true' style={flagSx} />
                   <Typography variant='body2'>{l.label}</Typography>
                 </MenuItem>
               ))}
@@ -113,7 +113,7 @@ export default function Menu ({ openModal }) {
           {LANGUAGES.map(l => (
             <ListItemButton key={l.code} onClick={() => { changeLang(l.code); setDrawerOpen(false) }} selected={currentLang.code === l.code} sx={{ borderRadius: 2, minHeight: 52, '&:active': { bgcolor: 'action.selected' } }}>
               <ListItemIcon sx={{ minWidth: 40 }}><Language /></ListItemIcon>
-              <ListItemText primary={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><l.Flag style={flagSx} /><Typography variant='body2'>{l.label}</Typography></Box>} />
+              <ListItemText primary={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><l.Flag aria-hidden='true' style={flagSx} /><Typography variant='body2'>{l.label}</Typography></Box>} />
             </ListItemButton>
           ))}
           {hasLastPolls && (

@@ -106,13 +106,26 @@ export default function RatingPoll ({ data, id, setMessage }) {
           ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {userResponse && <Typography variant='caption' color='text.secondary'>{t('poll.ratingYours', { value: userResponse })}</Typography>}
-              <Stack direction='row' gap={isStars ? 0.5 : 0.75} flexWrap='wrap'>
+              <Stack
+                direction='row' gap={isStars ? 0.5 : 0.75} flexWrap='wrap'
+                role='radiogroup'
+                aria-label={isStars ? t('poll.ratingStarsLabel', { scale }) : t('poll.ratingNpsLabel', { scale })}
+              >
                 {Array.from({ length: scale }, (_, i) => i + 1).map(v => (
                   <Box
-                    key={v} onClick={() => handleSubmit(v)} onMouseEnter={() => setHovered(v)} onMouseLeave={() => setHovered(null)}
-                    sx={{ cursor: 'pointer', fontSize: isStars ? '2rem' : '1rem', fontWeight: 700, minWidth: isStars ? 40 : 36, minHeight: isStars ? 40 : 36, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: isStars ? '50%' : 1, border: isStars ? 'none' : '1px solid', borderColor: v === userResponse ? 'primary.main' : 'divider', bgcolor: !isStars && v === userResponse ? 'primary.main' : 'transparent', color: !isStars ? (v === userResponse ? 'primary.contrastText' : 'text.primary') : 'inherit', transition: 'all 0.15s ease', transform: (hovered !== null ? v <= hovered : v <= userResponse) && isStars ? 'scale(1.15)' : 'scale(1)' }}
+                    key={v}
+                    component='button'
+                    type='button'
+                    role='radio'
+                    aria-checked={v === userResponse}
+                    aria-label={isStars ? t('poll.ratingStarN', { n: v }) : String(v)}
+                    onClick={() => handleSubmit(v)}
+                    onMouseEnter={() => setHovered(v)}
+                    onMouseLeave={() => setHovered(null)}
+                    disabled={state === REQUEST_STATE.pending}
+                    sx={{ cursor: 'pointer', fontSize: isStars ? '2rem' : '1rem', fontWeight: 700, minWidth: isStars ? 40 : 36, minHeight: isStars ? 40 : 36, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: isStars ? '50%' : 1, border: isStars ? 'none' : '1px solid', borderColor: v === userResponse ? 'primary.main' : 'divider', bgcolor: !isStars && v === userResponse ? 'primary.main' : 'transparent', color: !isStars ? (v === userResponse ? 'primary.contrastText' : 'text.primary') : 'inherit', transition: 'all 0.15s ease', transform: (hovered !== null ? v <= hovered : v <= userResponse) && isStars ? 'scale(1.15)' : 'scale(1)', background: isStars ? 'none' : undefined }}
                   >
-                    {isStars ? <span style={{ color: (hovered !== null ? v <= hovered : v <= userResponse) ? '#f59e0b' : '#d1d5db' }}>★</span> : v}
+                    {isStars ? <span aria-hidden='true' style={{ color: (hovered !== null ? v <= hovered : v <= userResponse) ? '#f59e0b' : '#d1d5db' }}>★</span> : v}
                   </Box>
                 ))}
               </Stack>

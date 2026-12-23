@@ -5,7 +5,8 @@ export default {
     home: 'Home',
     lightMode: 'Light mode',
     darkMode: 'Dark mode',
-    installApp: 'Install app'
+    installApp: 'Install app',
+    languageSelector: 'Language: {{lang}}'
   },
   pwa: {
     installPrompt: 'Install QuickPoll for quick access'
@@ -163,6 +164,9 @@ export default {
     ratingAverage: 'Average: {{avg}} / {{scale}}',
     ratingVotes: '{{n}} ratings',
     ratingYours: 'Your rating: {{value}}',
+    ratingStarsLabel: 'Rating out of {{scale}} stars',
+    ratingNpsLabel: 'NPS score out of {{scale}}',
+    ratingStarN: '{{n}} star',
     ratingPlaceholder: 'Select a score',
     ratingSend: 'Submit',
     ratingUpdate: 'Update',

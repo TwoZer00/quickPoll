@@ -55,7 +55,12 @@ const PieChartView = ({ options, voteCounts, size = DEFAULT_SIZE }) => {
   return (
     <div ref={containerRef} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, overflow: 'hidden' }}>
       <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-        <svg width={size} height={size}>
+        <svg
+          width={size} height={size}
+          role='img'
+          aria-label={data.segments.map(s => `${s.title}: ${Math.round(s.fraction * 100)}%`).join(', ')}
+        >
+          <title>{data.segments.map(s => `${s.title}: ${Math.round(s.fraction * 100)}%`).join(', ')}</title>
           {data.segments.map((seg, i) => {
             const dash = mounted ? seg.fraction * CIRCUMFERENCE : 0
             const gap = mounted ? CIRCUMFERENCE - dash : CIRCUMFERENCE
@@ -69,13 +74,18 @@ const PieChartView = ({ options, voteCounts, size = DEFAULT_SIZE }) => {
                 strokeWidth={STROKE}
                 strokeDasharray={`${dash} ${gap}`}
                 strokeDashoffset={CIRCUMFERENCE / 4}
+                tabIndex={0}
+                aria-label={`${seg.title}: ${Math.round(seg.fraction * 100)}%, ${seg.value} ${t('chart.votes')}`}
                 style={{
                   transformOrigin: `${CENTER}px ${CENTER}px`,
                   transform: `rotate(${rotation}deg)`,
-                  transition: mounted ? `stroke-dasharray 0.5s ease ${i * 80}ms` : 'none'
+                  transition: mounted ? `stroke-dasharray 0.5s ease ${i * 80}ms` : 'none',
+                  outline: 'none'
                 }}
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(i)}
+                onBlur={() => setHovered(null)}
               />
             )
           })}

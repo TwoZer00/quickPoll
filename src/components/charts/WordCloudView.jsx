@@ -191,7 +191,12 @@ export default function WordCloudView ({ responses, width, height }) {
   return (
     <>
       <style>{KEYFRAMES}</style>
-      <Box ref={containerRef} sx={{ position: 'relative', width: '100%', height: displayH, overflow: 'hidden', transition: 'height 0.4s ease' }}>
+      <Box
+        ref={containerRef}
+        role='img'
+        aria-label={words.length > 0 ? words.slice(0, 5).map(w => `${w.text} (${w.count})`).join(', ') + (words.length > 5 ? ` and ${words.length - 5} more` : '') : 'No responses yet'}
+        sx={{ position: 'relative', width: '100%', height: displayH, overflow: 'hidden', transition: 'height 0.4s ease' }}
+      >
         {words.map((w) => {
           const max = Math.max(...words.map(x => x.count), 1)
           const weight = w.count / max
@@ -204,6 +209,7 @@ export default function WordCloudView ({ responses, width, height }) {
           return (
             <span
               key={w.text}
+              aria-hidden='true'
               title={`${w.text} (${w.count})`}
               style={{
                 position: 'absolute',
@@ -229,6 +235,7 @@ export default function WordCloudView ({ responses, width, height }) {
           return (
             <span
               key={`dying-${w.text}`}
+              aria-hidden='true'
               style={{
                 position: 'absolute',
                 left: `${(w.x / W) * 100}%`,

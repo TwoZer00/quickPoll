@@ -42,7 +42,7 @@ export default function Home () {
             {features.map(f => (
               <Grid item xs={6} key={f.label}>
                 <Stack direction='row' alignItems='center' gap={1}>
-                  <Box sx={{ color: 'primary.main', display: 'flex', fontSize: 18 }}>{f.icon}</Box>
+                  <Box aria-hidden='true' sx={{ color: 'primary.main', display: 'flex', fontSize: 18 }}>{f.icon}</Box>
                   <Stack>
                     <Typography variant='caption' fontWeight={600} color='text.primary' lineHeight={1.2}>{f.label}</Typography>
                     <Typography variant='caption' color='text.secondary'>{f.desc}</Typography>

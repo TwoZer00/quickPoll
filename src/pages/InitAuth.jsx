@@ -58,9 +58,9 @@ function InitAuthInner () {
                 overflow: 'hidden'
               }}
             >
+              <SkipLink />
               <Menu openModal={setOpenModal} />
               <StatusBanner />
-              <SkipLink />
               {isLoading
                 ? <Box flex={1} display='flex' alignItems='center' justifyContent='center'><QuickPollLogo size='lg' spinner /></Box>
                 : (
@@ -133,7 +133,7 @@ function StatusBanner () {
   const status = useServiceStatus()
   if (status !== 'down') return null
   return (
-    <Box sx={{ bgcolor: 'error.main', px: 2, py: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+    <Box role='alert' aria-live='assertive' sx={{ bgcolor: 'error.main', px: 2, py: 0.75, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
       <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#fff', flexShrink: 0 }} />
       <Typography variant='caption' sx={{ color: '#fff', fontWeight: 500 }}>
         {t('status.banner')}

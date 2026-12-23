@@ -346,7 +346,7 @@ export default function CreatePoll () {
   return (
     <PageWrapper>
       <Paper elevation={0} variant='outlined' sx={{ width: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <LinearProgress variant='indeterminate' sx={{ visibility: requestState === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />
+        <LinearProgress variant='indeterminate' aria-hidden={requestState !== REQUEST_STATE.pending} sx={{ visibility: requestState === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />
         <Box component='form' display='flex' flexDirection='column' gap={2.5} p={3} onSubmit={handleSubmit} sx={{ overflowY: 'auto', flex: 1 }}>
           <Box>
             <Typography variant='h5' fontWeight={700}>{t('create.title')}</Typography>
@@ -678,23 +678,23 @@ export default function CreatePoll () {
               {!showAdvanced && (
                 <Stack direction='row' alignItems='center' gap={0.25}>
                   <Tooltip title={t('create.anonymousPoll')} placement='bottom'>
-                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => anonymousRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: anonymous ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
-                      <VisibilityOff sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    <Box component='button' type='button' aria-label={t('create.anonymousPoll')} aria-pressed={anonymous} onClick={() => { setShowAdvanced(true); setTimeout(() => anonymousRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: anonymous ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
+                      <VisibilityOff aria-hidden='true' sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                   <Tooltip title={t('create.blindPoll')} placement='bottom'>
-                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => blindRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: blind ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
-                      <LockOutlined sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    <Box component='button' type='button' aria-label={t('create.blindPoll')} aria-pressed={blind} onClick={() => { setShowAdvanced(true); setTimeout(() => blindRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: blind ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
+                      <LockOutlined aria-hidden='true' sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                   <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
-                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => selfDestructRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: selfDestruct ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
-                      <DeleteForever sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    <Box component='button' type='button' aria-label={t('create.selfDestructDesc')} aria-pressed={selfDestruct} onClick={() => { setShowAdvanced(true); setTimeout(() => selfDestructRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: selfDestruct ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
+                      <DeleteForever aria-hidden='true' sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                   <Tooltip title={t('create.webhookLabel')} placement='bottom'>
-                    <Box component='button' type='button' onClick={() => { setShowAdvanced(true); setTimeout(() => webhookRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: webhookUrl ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
-                      <Webhook sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    <Box component='button' type='button' aria-label={t('create.webhookLabel')} aria-pressed={!!webhookUrl} onClick={() => { setShowAdvanced(true); setTimeout(() => webhookRef.current?.focus(), 50) }} sx={{ display: 'flex', p: 0.5, opacity: webhookUrl ? 1 : 0.3, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 1 }}>
+                      <Webhook aria-hidden='true' sx={{ fontSize: 14, color: 'text.secondary' }} />
                     </Box>
                   </Tooltip>
                 </Stack>

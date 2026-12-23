@@ -35,10 +35,12 @@ export default function CollapsibleDescription ({ text }) {
       </Typography>
       {clamped && (
         <Typography
+          component='button'
           variant='caption'
           color='primary'
           onClick={() => setExpanded(v => !v)}
-          sx={{ cursor: 'pointer', userSelect: 'none' }}
+          aria-expanded={expanded}
+          sx={{ cursor: 'pointer', userSelect: 'none', background: 'none', border: 'none', p: 0, font: 'inherit' }}
         >
           {expanded ? t('poll.showLess') : t('poll.showMore')}
         </Typography>

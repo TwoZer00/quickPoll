@@ -1,5 +1,5 @@
 import { Box, Button, Chip, IconButton, LinearProgress, Paper, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
-import { LockOutlined, MoreTime } from '@mui/icons-material'
+import { LockOutlined, MoreTime, DragIndicator } from '@mui/icons-material'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRankingResponses, setRankingResponse } from '../../supabase/utils'
@@ -33,7 +33,7 @@ function SortableItem ({ id, position, title, submitted }) {
     >
       <Typography variant='caption' fontWeight={700} sx={{ minWidth: 20, color: 'primary.main' }}>{position}</Typography>
       <Typography variant='body2' sx={{ flex: 1 }}>{title}</Typography>
-      {!submitted && <Box sx={{ color: 'text.disabled', fontSize: 18, lineHeight: 1 }}>⠿</Box>}
+      {!submitted && <DragIndicator aria-hidden='true' sx={{ color: 'text.disabled', fontSize: 18 }} />}
     </Box>
   )
 }

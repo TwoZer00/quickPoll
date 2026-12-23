@@ -1,0 +1,47 @@
+# QuickPoll
+
+> Free instant polling — no sign-up, no paywalls, real-time results.
+
+QuickPoll lets anyone create and share polls in seconds. Anonymous voting, no account required.
+
+## Poll types
+
+- Multiple choice (up to 20 options, optional images)
+- Word cloud (free-text responses, animated visualization)
+- Rating (1–5 stars or 1–10 NPS, average + distribution)
+- Ranking (drag-to-reorder, Borda count scoring)
+- Quiz (single question with correct answer, instant feedback)
+- Quiz session (multi-question quiz with leaderboard and presenter mode)
+
+## Key features
+
+- Real-time results with bar and pie charts
+- Anonymous polls — no owner, cannot be closed early
+- Blind polls — results hidden until poll closes
+- Self-destruct — data deleted automatically after closing
+- Configurable duration (15m, 30m, 1h, custom date/time)
+- QR code sharing with PNG download
+- Embeddable widget (no watermark, supports `?theme=light|dark|auto`)
+- Presentation mode for live events (`/present/:id`)
+- CSV export for all poll types
+- Webhooks — POST notification with results when a poll closes
+- Public REST API — create polls and cast votes programmatically
+- PWA — installable, works offline
+- English and Spanish
+
+## Docs
+
+- [Webhooks reference](https://quickpoll.twozer00.dev/docs/webhooks.md)
+- [Zapier / Make integration](https://quickpoll.twozer00.dev/docs/zapier-make.md)
+- [Public API](https://github.com/TwoZer00/quickpoll-api)
+- [Privacy Policy](https://quickpoll.twozer00.dev/en/privacy)
+- [Terms of Service](https://quickpoll.twozer00.dev/en/terms)
+
+## App routes
+
+- `/en` or `/es` — Home page
+- `/en/create` — Create a poll
+- `/en/poll/:id` — Vote and see live results
+- `/en/quiz/:sessionId` — Quiz session participant view
+- `/embed/:id` — Embeddable poll widget
+- `/present/:id` — Fullscreen presentation mode

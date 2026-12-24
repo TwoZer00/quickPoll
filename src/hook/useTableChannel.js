@@ -9,7 +9,9 @@ import { supabase } from '../supabase/init'
  */
 export default function useTableChannel (table, pollId, onUpdate) {
   useEffect(() => {
-    const channel = supabase.channel(`${table}:${pollId}`)
+    const channelName = `${table}:${pollId}`
+    supabase.removeChannel(supabase.channel(channelName))
+    const channel = supabase.channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table, filter: `poll_id=eq.${pollId}` }, onUpdate)
       .subscribe()
     return () => supabase.removeChannel(channel)

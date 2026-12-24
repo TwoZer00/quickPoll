@@ -18,11 +18,13 @@ export default function useLiveQuizVotes (pollIds, initialVotes = {}) {
       const map = await getVotesByPollIds(pollIds)
       setLiveUserVotes(map)
     }
-    const channels = pollIds.map(pollId =>
-      supabase.channel(`present_votes:${pollId}`)
+    const channels = pollIds.map(pollId => {
+      const channelName = `present_votes:${pollId}`
+      supabase.removeChannel(supabase.channel(channelName))
+      return supabase.channel(channelName)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `poll_id=eq.${pollId}` }, refresh)
         .subscribe()
-    )
+    })
     return () => channels.forEach(c => supabase.removeChannel(c))
   }, [pollIds.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps -- pollIds array identity is unstable; join is stable
 

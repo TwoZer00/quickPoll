@@ -43,6 +43,7 @@ export default function useQuizPresenterSync (sessionId, questionsLength, alread
       startTimer(state)
     })
 
+    ;['presenter', 'session_close'].forEach(prefix => supabase.removeChannel(supabase.channel(`${prefix}:${sessionId}`)))
     const presenterChannel = supabase.channel(`presenter:${sessionId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_presenter_state', filter: `session_id=eq.${sessionId}` }, (payload) => {
         const { mode, current_index: newIndex } = payload.new ?? {}

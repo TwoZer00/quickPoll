@@ -35,7 +35,9 @@ export default function useVoteCounts (pollId, options) {
       })
     }
 
-    const channel = supabase.channel(`votes:${pollId}`)
+    const channelName = `votes:${pollId}`
+    supabase.removeChannel(supabase.channel(channelName))
+    const channel = supabase.channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `poll_id=eq.${pollId}` }, (payload) => {
         const newOptId = payload.new?.option_id
         const oldOptId = payload.old?.option_id

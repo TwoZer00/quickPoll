@@ -164,6 +164,7 @@ export function PollListItem ({ poll, onClick, sx }) {
       <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: closed ? 'text.disabled' : 'success.main', mr: 1.5, flexShrink: 0 }} role='img' aria-label={closed ? t('common.pollStatusClosed') : t('common.pollStatusOpen')} />
       <ListItemText
         sx={{ overflow: 'hidden' }}
+        secondaryTypographyProps={{ component: 'span' }}
         primary={<Typography variant='body2' noWrap>{poll.title}</Typography>}
         secondary={
           <Box component='span' sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mt: 0.25 }}>

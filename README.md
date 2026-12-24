@@ -264,6 +264,7 @@ Run migrations in order via **Supabase Dashboard → SQL Editor**. Migration fil
 | `fix_quiz_presenter_modes.sql` | Expands `mode` constraint to include `free`, `guided`, `timed`, `finished` |
 | `fix_quiz_session_close_polls.sql` | RLS policy allowing presenter to close quiz session polls |
 | `fix_rls_security.sql` | Restricts vote read to own rows; adds `closed_at` check to insert/update policies; `vote_counts` view |
+| `fix_custom_duration.sql` | Replaces fixed-values `CHECK` on `duration_minutes` with `>= 1` to allow custom durations |
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
 

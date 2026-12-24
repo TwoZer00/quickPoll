@@ -29,7 +29,7 @@ function buildCSP (nonce) {
     // element.style which cannot be authorized with nonces (nonces only cover <style> tags).
     // Per CSP spec, 'unsafe-inline' is ignored when a nonce is present, so we omit the nonce here.
     `style-src 'self' 'unsafe-inline' ${STYLE_SRC_EXTERNAL}`,
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.cloudinary.com https://res.cloudinary.com https://umami.twz00.dev https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fonts.googleapis.com https://status.twz00.dev https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.twz00.dev wss://api.twz00.dev https://api.cloudinary.com https://res.cloudinary.com https://umami.twz00.dev https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://fonts.googleapis.com https://status.twz00.dev https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
     "img-src 'self' data: blob: https://res.cloudinary.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
     "font-src 'self' data: https://fonts.gstatic.com",
     'frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://www.google.com',
@@ -44,7 +44,7 @@ function buildEmbedCSP (nonce) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' https://umami.twz00.dev https://pagead2.googlesyndication.com`,
     `style-src 'self' 'nonce-${nonce}' https://fonts.googleapis.com`,
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://umami.twz00.dev",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.twz00.dev wss://api.twz00.dev https://umami.twz00.dev",
     "img-src 'self' data: blob: https://res.cloudinary.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     'frame-ancestors *',

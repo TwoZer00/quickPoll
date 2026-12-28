@@ -1,64 +1,53 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase/init'
 
 const DEBOUNCE_MS = 300
 
+async function fetchCounts (pollId, optionsRef) {
+  const { data } = await supabase.from('vote_counts').select('option_id, votes').eq('poll_id', pollId)
+  if (!data) return null
+  const counts = {}
+  optionsRef.current.forEach(o => { counts[o.id] = 0 })
+  data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id] = Number(v.votes) })
+  return counts
+}
+
 export default function useVoteCounts (pollId, options) {
   const [voteCounts, setVoteCounts] = useState({})
-  const bufferRef = useRef({})
-  const timerRef = useRef(null)
   const optionsRef = useRef(options)
-  const localDeltaRef = useRef({})
+  const timerRef = useRef(null)
+  const mountedRef = useRef(true)
 
   useEffect(() => { optionsRef.current = options }, [options])
 
   useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+
+  useEffect(() => {
     if (!pollId || !options.length) return
-    supabase.from('votes').select('option_id').eq('poll_id', pollId).then(({ data }) => {
-      if (!data) return
-      const counts = {}
-      optionsRef.current.forEach(o => { counts[o.id] = 0 })
-      data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id]++ })
-      setVoteCounts(counts)
-      bufferRef.current = counts
+    let cancelled = false
+    fetchCounts(pollId, optionsRef).then(counts => {
+      if (!cancelled && counts) setVoteCounts(counts)
     }).catch(() => {})
-  }, [pollId]) // eslint-disable-line react-hooks/exhaustive-deps -- options intentionally excluded, tracked via optionsRef
+    return () => { cancelled = true }
+  }, [pollId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!pollId) return
 
-    const flush = () => {
-      const pending = { ...bufferRef.current }
-      setVoteCounts(prev => {
-        const hasChanges = Object.keys(pending).some(k => prev[k] !== pending[k])
-        return hasChanges ? { ...prev, ...pending } : prev
-      })
+    const refetch = async () => {
+      const counts = await fetchCounts(pollId, optionsRef).catch(() => null)
+      if (mountedRef.current && counts) setVoteCounts(counts)
     }
 
-    const channelName = `votes:${pollId}`
+    const channelName = `tallies:${pollId}`
     supabase.removeChannel(supabase.channel(channelName))
     const channel = supabase.channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'votes', filter: `poll_id=eq.${pollId}` }, (payload) => {
-        const newOptId = payload.new?.option_id
-        const oldOptId = payload.old?.option_id
-
-        if (payload.eventType === 'UPDATE' && localDeltaRef.current[newOptId]) {
-          localDeltaRef.current[newOptId] = undefined; return
-        }
-        if (payload.eventType === 'INSERT' && localDeltaRef.current[newOptId]) {
-          localDeltaRef.current[newOptId] = undefined; return
-        }
-
-        if (payload.eventType === 'UPDATE') {
-          bufferRef.current[oldOptId] = (bufferRef.current[oldOptId] ?? 1) - 1
-          bufferRef.current[newOptId] = (bufferRef.current[newOptId] ?? 0) + 1
-        } else if (payload.eventType === 'INSERT') {
-          bufferRef.current[newOptId] = (bufferRef.current[newOptId] ?? 0) + 1
-        } else if (payload.eventType === 'DELETE') {
-          bufferRef.current[oldOptId] = (bufferRef.current[oldOptId] ?? 1) - 1
-        }
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_tallies', filter: `poll_id=eq.${pollId}` }, () => {
         clearTimeout(timerRef.current)
-        timerRef.current = setTimeout(flush, DEBOUNCE_MS)
+        timerRef.current = setTimeout(refetch, DEBOUNCE_MS)
       })
       .subscribe()
 
@@ -68,34 +57,30 @@ export default function useVoteCounts (pollId, options) {
     }
   }, [pollId])
 
-  const refresh = async () => {
-    try {
-      const { data } = await supabase.from('votes').select('option_id').eq('poll_id', pollId)
-      if (!data) return
-      const counts = {}
-      optionsRef.current.forEach(o => { counts[o.id] = 0 })
-      data.forEach(v => { if (counts[v.option_id] !== undefined) counts[v.option_id]++ })
-      bufferRef.current = counts
-      setVoteCounts(counts)
-    } catch (e) {
+  const refresh = useCallback(async () => {
+    const counts = await fetchCounts(pollId, optionsRef).catch(e => {
       console.warn('[useVoteCounts] refresh failed', e.message)
-    }
-  }
+      return null
+    })
+    if (mountedRef.current && counts) setVoteCounts(counts)
+  }, [pollId])
 
   const applyOptimistic = (oldId, newId) => {
-    localDeltaRef.current[newId] = true
-    bufferRef.current = { ...bufferRef.current }
-    if (oldId) bufferRef.current[oldId] = (bufferRef.current[oldId] ?? 1) - 1
-    bufferRef.current[newId] = (bufferRef.current[newId] ?? 0) + 1
-    setVoteCounts({ ...bufferRef.current })
+    setVoteCounts(prev => {
+      const next = { ...prev }
+      if (oldId) next[oldId] = (next[oldId] ?? 1) - 1
+      next[newId] = (next[newId] ?? 0) + 1
+      return next
+    })
   }
 
   const revertOptimistic = (oldId, newId) => {
-    localDeltaRef.current[newId] = undefined
-    bufferRef.current = { ...bufferRef.current }
-    if (oldId) bufferRef.current[oldId] = (bufferRef.current[oldId] ?? 0) + 1
-    bufferRef.current[newId] = (bufferRef.current[newId] ?? 1) - 1
-    setVoteCounts({ ...bufferRef.current })
+    setVoteCounts(prev => {
+      const next = { ...prev }
+      if (oldId) next[oldId] = (next[oldId] ?? 0) + 1
+      next[newId] = (next[newId] ?? 1) - 1
+      return next
+    })
   }
 
   return { voteCounts, applyOptimistic, revertOptimistic, refresh }

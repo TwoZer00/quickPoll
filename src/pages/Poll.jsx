@@ -68,7 +68,7 @@ export default function Poll () {
   const handleSubmit = (event) => {
     setState(REQUEST_STATE.pending)
     event.preventDefault()
-    const selectedOption = new FormData(event.currentTarget).get('radio-buttons-group')
+    const selectedOption = option
     const lastVote = options.find(option => option.voted)
     applyOptimistic(lastVote?.id, selectedOption)
     setVote({ voteId: selectedOption, pollId: id })

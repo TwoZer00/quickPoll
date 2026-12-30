@@ -11,7 +11,7 @@ Son vinculantes: no se puede omitir ninguna sin justificación explícita.
 - Vite 8 + @vitejs/plugin-react
 - Material UI 5 — usar componentes MUI, no HTML nativo con estilos custom
 - Supabase (Postgres + Realtime + Anonymous Auth)
-- React Router DOM v6 (loaders, outlets, useParams)
+- React Router DOM v7 (loaders, outlets, useParams)
 - i18next + react-i18next — todo texto visible al usuario debe usar `t()`
 - vitest 2.x + @testing-library/react para tests
 
@@ -53,7 +53,7 @@ Antes de escribir lógica inline en un componente, verificar si ya existe un hoo
 
 | Hook | Responsabilidad |
 |------|----------------|
-| `usePollClosed(id, initialClosed)` | Subscripción Realtime a cierre de poll + timer |
+| `usePollClosed(id, initialClosed, initialDurationMinutes, onExtended)` | Subscripción Realtime a cierre de poll + extensión de duración |
 | `usePollControls(id, callbacks)` | Estado y handlers de close/extend poll |
 | `useVoteCounts(id, options)` | Conteo de votos en tiempo real con optimistic updates |
 | `useColorMode()` | Tema claro/oscuro vía `ColorModeContext` |
@@ -97,7 +97,7 @@ src/
 
 ---
 
-## Routing — convenciones de React Router v6
+## Routing — convenciones de React Router v7
 
 - Los loaders viven en `src/main.jsx` — son la única capa que llama a `getPoll`, `getOptions`, etc. antes de renderizar
 - Los datos del loader se consumen con `useLoaderData()` en el componente de página
@@ -272,7 +272,7 @@ Solo se interrumpe al usuario cuando:
 
 ## Tamaño y escala
 
-QuickPoll es una **SPA mediana** (~15 páginas, ~50 componentes, ~16 hooks). Las decisiones de arquitectura deben ser proporcionales:
+QuickPoll es una **SPA mediana** (~15 páginas, ~50 componentes, ~19 hooks). Las decisiones de arquitectura deben ser proporcionales:
 
 - **No over-engineer**: no introducir Redux, Zustand, React Query, ni Context global de datos — el estado local + hooks + loaders de React Router es suficiente
 - **No under-engineer**: no poner lógica de negocio en componentes de UI ni duplicar subscripciones Realtime

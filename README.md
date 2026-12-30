@@ -100,9 +100,11 @@ Those tools charge $12–15/month for features like QR codes, embeds, CSV export
 | Build Tool | [Vite](https://vitejs.dev/) |
 | Backend | [Supabase](https://supabase.com/) — Postgres, Realtime, Anonymous Auth |
 | UI | [Material UI 5](https://mui.com/material-ui/) |
-| Routing | [React Router DOM](https://reactrouter.com/en/main) |
+| Routing | [React Router DOM v7](https://reactrouter.com/en/main) |
 | Charts | Custom SVG donut + animated bars (react-spring) |
 | Animations | [React Spring](https://www.react-spring.dev/) |
+| Drag & Drop | [@dnd-kit](https://dndkit.com/) (ranking poll) |
+| Word Cloud | [d3-force](https://d3js.org/d3-force) + [d3-shape](https://d3js.org/d3-shape) |
 | Images | [Cloudinary](https://cloudinary.com/) |
 | Dates | [dayjs](https://day.js.org/) |
 | i18n | [i18next](https://www.i18next.com/) + [react-i18next](https://react.i18next.com/) |
@@ -150,6 +152,9 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 | `npm run build` | Production build (via Infisical) |
 | `npm run preview` | Preview production build (via Infisical) |
 | `npm run lint` | Run ESLint |
+| `npm run test` | Run tests in watch mode (vitest) |
+| `npm run test:run` | Run tests once (CI) |
+| `npm run screenshot` | Generate screenshots |
 
 ## Project Structure
 
@@ -157,13 +162,15 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<your-upload-preset>
 src/
 ├── components/
 │   ├── charts/         # BarChartView, PieChartView, WordCloudView
-│   ├── charts/         # BarChartView, PieChartView, WordCloudView
 │   ├── poll/
 │   │   ├── embed/      # EmbedMultipleChoice, EmbedWordCloud, EmbedRating, EmbedRanking
 │   │   ├── present/    # PresentMultipleChoice, PresentWordCloud, PresentRating, PresentRanking,
 │   │   │               # PresentQuizActive, PresentQuizResults, QuizPresenterWidgets, DraggableQr
+│   │   ├── AdvancedOptions.jsx
 │   │   ├── CloseVoteIcon.jsx
+│   │   ├── DurationPicker.jsx
 │   │   ├── Option.jsx
+│   │   ├── OptionsEditor.jsx
 │   │   ├── OptionsList.jsx
 │   │   ├── PollControlDialogs.jsx
 │   │   ├── QuestionModal.jsx
@@ -171,6 +178,7 @@ src/
 │   │   ├── RatingPoll.jsx
 │   │   ├── ShareMenu.jsx
 │   │   ├── TimeRemain.jsx
+│   │   ├── VersusView.jsx
 │   │   └── WordCloudPoll.jsx
 │   ├── CollapsibleDescription.jsx
 │   ├── ErrorBoundary.jsx
@@ -182,13 +190,15 @@ src/
 │   ├── PollMock.jsx    # Interactive demo on Home page
 │   ├── QuickPollLogo.jsx
 │   └── SkipLink.jsx
-├── const/              # POLL_DURATION_OPTIONS and error codes
+├── const/              # POLL_DURATION_OPTIONS, ERROR_CODES, REQUEST_STATE, SUPPORTED_LANGS,
+│                       # QUIZ_SESSION_ALLOWED_DURATIONS, DELETE_DELAY_OPTIONS
 ├── error/              # CError class
 ├── hook/               # useColorMode, useCurrentUserId, useFullscreen, useInitAuth,
-│                       # useInstallBanner, useInstallPrompt, useLiveQuizVotes,
-│                       # useMessageSnackbar, usePollClosed, usePollControls, usePollLifecycle,
-│                       # usePullToRefresh, useQuizPresenterSync, useServiceStatus,
-│                       # useTableChannel, useTitle, useVoteCounts
+│                       # useInstallBanner, useInstallPrompt, useIsolatedAuth,
+│                       # useLiveQuizVotes, useMessageSnackbar, usePollClosed,
+│                       # usePollControls, usePollLifecycle, usePullToRefresh,
+│                       # useQuizPresenterSync, useServiceStatus, useTableChannel,
+│                       # useTimeRemaining, useTitle, useVoteCounts
 ├── i18n/               # en.js, es.js
 ├── pages/
 │   ├── CreatePoll.jsx  # Poll creation form (all poll types)
@@ -210,9 +220,9 @@ src/
 │   └── utils.js        # createPoll, getPoll, getOptions, setVote, getResults,
 │                       # setWordResponse, getWordResponses, getRatingResponses, setRatingResponse,
 │                       # getRankingResponses, setRankingResponse, getRankingOptions,
-│                       # createQuizSession, getQuizSession, getQuizSessionStats,
-│                       # getQuizPresenterState, setQuizPresenterState, closeQuizSession,
-│                       # getVotesByPollIds, registerWebhook
+│                       # closePoll, extendPoll, createQuizSession, getQuizSession,
+│                       # getQuizSessionStats, getQuizPresenterState, setQuizPresenterState,
+│                       # closeQuizSession, getVotesByPollIds, registerWebhook
 ├── utils/
 │   ├── analytics.js    # Umami event tracking
 │   ├── cloudinary.js   # Image upload
@@ -222,7 +232,7 @@ src/
 │   ├── storage.js      # localStorage poll history (getLastPolls, saveLastPoll)
 │   ├── theme.js        # buildTheme
 │   ├── time.js         # timeAgo, formatTimeRemaining
-│   ├── utils.js        # isPollClosed
+│   ├── utils.js        # isPollClosed, computeBordaScores
 │   └── webhook.js      # isValidWebhookUrl
 └── main.jsx            # Router, pollLoader, quizSessionLoader, app entry point
 ```
@@ -266,8 +276,23 @@ Run migrations in order via **Supabase Dashboard → SQL Editor**. Migration fil
 | `fix_rls_security.sql` | Restricts vote read to own rows; adds `closed_at` check to insert/update policies; `vote_counts` view |
 | `fix_custom_duration.sql` | Replaces fixed-values `CHECK` on `duration_minutes` with `>= 1` to allow custom durations |
 | `fix_polls_replica_identity.sql` | Sets `REPLICA IDENTITY FULL` on `polls` so Realtime payloads include all columns (needed for live duration sync) |
+| `add_poll_tallies.sql` | `poll_tallies` table with trigger on `votes`; enables Realtime vote count subscriptions without exposing individual vote rows |
+| `fix_vote_counts_view.sql` | Rebuilds `vote_counts` view with `security_invoker=false` so it counts all votes (not just the current user's); includes `api_votes` |
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
+
+### Netlify Edge Functions
+
+| File | Description |
+|------|-------------|
+| `netlify/edge-functions/og-tags.js` | Injects dynamic OG/Twitter meta tags for crawlers on poll and quiz session URLs |
+| `netlify/edge-functions/csp-nonce.js` | Injects a per-request CSP nonce into all HTML responses; sets `Content-Security-Policy` header |
+
+### Supabase Edge Functions
+
+| File | Description |
+|------|-------------|
+| `supabase/functions/cleanup-images/` | Deletes orphaned Cloudinary images for options older than 7 days |
 
 ### Prerequisites
 
@@ -333,6 +358,10 @@ QuickPoll can POST results to an external URL when a poll closes. Configured per
 See [docs/webhooks.md](docs/webhooks.md) for the full reference including payload format, request verification, and infrastructure details.
 
 Works out of the box with [Zapier and Make](docs/zapier-make.md) — no extra configuration needed.
+
+## RLS & Realtime
+
+See [docs/rls-realtime.md](docs/rls-realtime.md) for a detailed explanation of the RLS + Realtime interaction that led to `poll_tallies` — including the three bugs introduced by restricting vote reads and how each was fixed.
 
 ## Public API
 

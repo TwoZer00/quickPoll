@@ -106,11 +106,6 @@ export default function PollMock () {
     setResetKey(k => k + 1)
   }, [])
 
-  const handleDuration = useCallback((d) => { if (d === 0) handleReset() }, [handleReset])
-  const stableHandleDuration = useRef(handleDuration)
-  useEffect(() => { stableHandleDuration.current = handleDuration }, [handleDuration])
-  const handleDurationStable = useCallback((d) => stableHandleDuration.current(d), [])
-
   const poll = { id: POLL_ID, title: t('mock.title'), createdAt: { seconds: createdAt }, closed: false, durationMinutes: POLL_DURATION_MINUTES }
   const options = BASE_OPTIONS.map(o => ({ ...o, voted: o.id === voted }))
 
@@ -128,7 +123,7 @@ export default function PollMock () {
       <Paper elevation={0} variant='outlined' sx={{ width: '100%', maxHeight: { xs: 'none', md: 560 }, overflow: 'hidden', userSelect: 'none', display: 'flex', flexDirection: 'column' }}>
         <Box p={2.5} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, minHeight: 0 }}>
           <Typography variant='h6' fontWeight={600}>{poll.title}</Typography>
-          <TimeRemain setDuration={handleDurationStable} date={createdAt * 1000} durationMinutes={POLL_DURATION_MINUTES} />
+          <TimeRemain createdAtMs={createdAt * 1000} durationMinutes={POLL_DURATION_MINUTES} onExpire={handleReset} />
           <OptionsList
             poll={poll}
             options={options}

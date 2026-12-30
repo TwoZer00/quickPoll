@@ -103,6 +103,7 @@ export default function CreatePoll () {
   const [selfDestruct, setSelfDestruct] = useState(false)
   const [deleteDelay, setDeleteDelay] = useState(0)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const advancedRef = useRef()
   const [webhookUrl, setWebhookUrl] = useState('')
   const [webhookUrlError, setWebhookUrlError] = useState('')
   const [webhookSecret, setWebhookSecret] = useState('')
@@ -520,24 +521,36 @@ export default function CreatePoll () {
           </Box>
 
           <Box display='flex' flexDirection='column' gap={1}>
-            <Stack direction='row' alignItems='center' gap={1}>
+            <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
               <Button
-                size='small' onClick={() => setShowAdvanced(v => !v)}
+                size='small' onClick={() => {
+                  const next = !showAdvanced
+                  setShowAdvanced(next)
+                  if (next) requestAnimationFrame(() => advancedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }))
+                }}
                 sx={{ color: 'text.secondary', textTransform: 'none', p: 0, '&:hover': { background: 'none', color: 'text.primary' } }}
                 disableRipple
               >
-                <Typography variant='caption'>{showAdvanced ? '▾' : '▸'} {t('create.advancedOptions')}</Typography>
+                <Typography variant='caption' display='flex' alignItems='center' gap={0.75}>
+                  {showAdvanced ? '▾' : '▸'} {t('create.advancedOptions')}
+                  {!showAdvanced && <VisibilityOff sx={{ fontSize: '1rem', opacity: anonymous ? 1 : 0.25 }} />}
+                  {!showAdvanced && <LockOutlined sx={{ fontSize: '1rem', opacity: blind ? 1 : 0.25 }} />}
+                  {!showAdvanced && <DeleteForever sx={{ fontSize: '1rem', opacity: selfDestruct ? 1 : 0.25, color: selfDestruct ? 'error.main' : 'inherit' }} />}
+                  {!showAdvanced && <Webhook sx={{ fontSize: '1rem', opacity: webhookUrl ? 1 : 0.25 }} />}
+                </Typography>
               </Button>
             </Stack>
             {showAdvanced && (
-              <AdvancedOptions
-                anonymous={anonymous} setAnonymous={setAnonymous}
-                blind={blind} setBlind={setBlind}
-                selfDestruct={selfDestruct} setSelfDestruct={setSelfDestruct}
-                deleteDelay={deleteDelay} setDeleteDelay={setDeleteDelay}
-                webhookUrl={webhookUrl} setWebhookUrl={setWebhookUrl}
-                webhookUrlError={webhookUrlError} setWebhookUrlError={setWebhookUrlError}
-              />
+              <Box ref={advancedRef}>
+                <AdvancedOptions
+                  anonymous={anonymous} setAnonymous={setAnonymous}
+                  blind={blind} setBlind={setBlind}
+                  selfDestruct={selfDestruct} setSelfDestruct={setSelfDestruct}
+                  deleteDelay={deleteDelay} setDeleteDelay={setDeleteDelay}
+                  webhookUrl={webhookUrl} setWebhookUrl={setWebhookUrl}
+                  webhookUrlError={webhookUrlError} setWebhookUrlError={setWebhookUrlError}
+                />
+              </Box>
             )}
           </Box>
         </Box>

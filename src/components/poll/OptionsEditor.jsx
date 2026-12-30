@@ -7,12 +7,12 @@ import { getDominantColor } from '../../utils/color'
 
 const MAX_OPTIONS = 20
 
-export default function OptionsEditor ({ options, setOptions, hasCorrectAnswer, setHasCorrectAnswer, setMessage, showCorrectToggle = false }) {
+export default function OptionsEditor ({ options, setOptions, hasCorrectAnswer, setHasCorrectAnswer, setMessage, showCorrectToggle = false, maxOptions = MAX_OPTIONS }) {
   const { t } = useTranslation()
   const optionsRef = useRef()
 
   const handleAdd = () => {
-    setOptions(prev => prev.length >= MAX_OPTIONS ? prev : [...prev, { index: prev[prev.length - 1].index + 1 }])
+    setOptions(prev => prev.length >= maxOptions ? prev : [...prev, { index: prev[prev.length - 1].index + 1 }])
     requestAnimationFrame(() => optionsRef.current?.scrollTo({ top: optionsRef.current.scrollHeight, behavior: 'smooth' }))
   }
 
@@ -94,7 +94,7 @@ export default function OptionsEditor ({ options, setOptions, hasCorrectAnswer, 
         ))}
       </Box>
       <Box display='flex' alignItems='center'>
-        <Button startIcon={<Add />} onClick={handleAdd} sx={{ alignSelf: 'flex-start' }}>
+        <Button startIcon={<Add />} onClick={handleAdd} sx={{ alignSelf: 'flex-start' }} disabled={options.length >= maxOptions}>
           {t('create.addOption')}
         </Button>
       </Box>
@@ -108,5 +108,6 @@ OptionsEditor.propTypes = {
   hasCorrectAnswer: PropTypes.bool,
   setHasCorrectAnswer: PropTypes.func,
   setMessage: PropTypes.func.isRequired,
-  showCorrectToggle: PropTypes.bool
+  showCorrectToggle: PropTypes.bool,
+  maxOptions: PropTypes.number
 }

@@ -1,5 +1,5 @@
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { Add, Launch, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, ContentCopy, Webhook, Quiz, CheckCircle, RadioButtonUnchecked, Star, FormatListNumbered, Edit, DragIndicator, Remove, Close } from '@mui/icons-material'
+import { Add, Launch, AccessTime, BallotOutlined, Cloud, VisibilityOff, DeleteForever, LockOutlined, ContentCopy, Webhook, Quiz, CheckCircle, CompareArrows, Star, FormatListNumbered, Edit, DragIndicator, Remove, Close } from '@mui/icons-material'
 import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, LinearProgress, Link, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +20,45 @@ import { isValidWebhookUrl } from '../utils/webhook'
 import OptionsEditor from '../components/poll/OptionsEditor'
 import DurationPicker from '../components/poll/DurationPicker'
 import AdvancedOptions from '../components/poll/AdvancedOptions'
+
+function VersusPreview ({ options }) {
+  const filledOptions = options.filter(o => o.value?.trim())
+  const a = filledOptions[0]
+  const b = filledOptions[1]
+  const colorA = a?.dominantColor || '#3949ab'
+  const colorB = b?.dominantColor || '#e53935'
+  const labelA = a?.value?.trim() || '?'
+  const labelB = b?.value?.trim() || '?'
+  return (
+    <Box sx={{ position: 'relative', height: 48, borderRadius: 1.5, overflow: 'hidden', display: 'flex', opacity: 0.9 }}>
+      <Box sx={{ flex: 1, background: colorA, display: 'flex', alignItems: 'center', pl: 1.5, overflow: 'hidden' }}>
+        <Typography variant='caption' fontWeight={700} noWrap sx={{ color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.4)' }}>{labelA}</Typography>
+      </Box>
+      <Box sx={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%,-50%)',
+        bgcolor: 'background.paper',
+        borderRadius: '50%',
+        width: 24,
+        height: 24,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: 1,
+        zIndex: 1
+      }}
+      >
+        <Typography sx={{ fontSize: '0.5rem', fontWeight: 900, letterSpacing: 0.5 }}>VS</Typography>
+      </Box>
+      <Box sx={{ flex: 1, background: colorB, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', pr: 1.5, overflow: 'hidden' }}>
+        <Typography variant='caption' fontWeight={700} noWrap sx={{ color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.4)' }}>{labelB}</Typography>
+      </Box>
+    </Box>
+  )
+}
+VersusPreview.propTypes = { options: PropTypes.array.isRequired }
 
 function QuestionSortableRow ({ id, question, index, onEdit, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
@@ -70,6 +109,14 @@ export default function CreatePoll () {
   const [description, setDescription] = useState('')
   const [showDescription, setShowDescription] = useState(false)
   const [hasCorrectAnswer, setHasCorrectAnswer] = useState(false)
+  const [versus, setVersus] = useState(false)
+
+  const pollMode = hasCorrectAnswer ? 'quiz' : versus ? 'versus' : null
+  const handlePollModeChange = (_, v) => {
+    setHasCorrectAnswer(v === 'quiz')
+    setVersus(v === 'versus')
+    if (v !== 'quiz') setOptions(prev => prev.map(o => ({ ...o, is_correct: false })))
+  }
   const [ratingScale, setRatingScale] = useState(5)
   const pollTypeScrollRef = useRef()
   const questionSensors = useSensors(
@@ -99,7 +146,7 @@ export default function CreatePoll () {
   const handlePollTypeChange = (_, v) => {
     if (!v) return
     setPollType(v)
-    if (v !== 'multiple_choice') setHasCorrectAnswer(false)
+    if (v !== 'multiple_choice') { setHasCorrectAnswer(false); setVersus(false) }
     requestAnimationFrame(() => {
       const selected = pollTypeScrollRef.current?.querySelector('[aria-pressed="true"]')
       selected?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
@@ -269,7 +316,7 @@ export default function CreatePoll () {
 
       const effectivePollType = pollType === 'multiple_choice' && hasCorrectAnswer ? 'quiz' : pollType
       try {
-        const id = await createPoll({ title, options: pollType === 'rating' ? { ratingScale } : optionsWithImages, durationMinutes: duration, pollType: effectivePollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes, description: description.trim() || null })
+        const id = await createPoll({ title, options: pollType === 'rating' ? { ratingScale } : optionsWithImages, durationMinutes: duration, pollType: effectivePollType, anonymous, blind, deleteDelayMinutes: effectiveDelayMinutes, description: description.trim() || null, versus: pollType === 'multiple_choice' && versus })
         if (webhookUrl) {
           try {
             const secret = await registerWebhook({ pollId: id, url: webhookUrl })
@@ -359,16 +406,24 @@ export default function CreatePoll () {
           {(pollType === 'multiple_choice' || pollType === 'ranking') && (
             <Box display='flex' flexDirection='column' gap={1}>
               {pollType === 'multiple_choice' && (
-                <Button
-                  size='small' disableRipple
-                  onClick={() => { setHasCorrectAnswer(v => !v); setOptions(prev => prev.map(o => ({ ...o, is_correct: false }))) }}
-                  sx={{ alignSelf: 'flex-start', textTransform: 'none', p: 0, color: hasCorrectAnswer ? 'success.main' : 'text.disabled', '&:hover': { background: 'none', color: hasCorrectAnswer ? 'success.dark' : 'text.secondary' } }}
+                <ToggleButtonGroup
+                  size='small' exclusive value={pollMode} onChange={handlePollModeChange} fullWidth
+                  sx={{ '& .MuiToggleButton-root': { border: '1px solid', borderColor: 'divider', textTransform: 'none', py: 0.75, flex: 1 } }}
                 >
-                  {hasCorrectAnswer
-                    ? <CheckCircle sx={{ fontSize: 14, mr: 0.5 }} />
-                    : <RadioButtonUnchecked sx={{ fontSize: 14, mr: 0.5 }} />}
-                  <Typography variant='caption'>{t('create.quizCorrectToggle')}</Typography>
-                </Button>
+                  <ToggleButton value='quiz'>
+                    <CheckCircle fontSize='small' sx={{ mr: 0.75 }} />
+                    {t('create.quizCorrectToggle')}
+                  </ToggleButton>
+                  {options.filter(o => o.value?.trim()).length <= 2 && (
+                    <ToggleButton value='versus'>
+                      <CompareArrows fontSize='small' sx={{ mr: 0.75 }} />
+                      {t('create.versusToggle')}
+                    </ToggleButton>
+                  )}
+                </ToggleButtonGroup>
+              )}
+              {pollType === 'multiple_choice' && versus && (
+                <VersusPreview options={options} />
               )}
               <OptionsEditor
                 options={options}
@@ -377,6 +432,7 @@ export default function CreatePoll () {
                 setHasCorrectAnswer={setHasCorrectAnswer}
                 setMessage={setMessage}
                 showCorrectToggle={false}
+                maxOptions={versus ? 2 : undefined}
               />
             </Box>
           )}

@@ -35,7 +35,7 @@ function dedupeOptions (options) {
   ).values()]
 }
 
-async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null, description = null }) {
+async function createPoll ({ title, options, durationMinutes = 30, pollType = 'multiple_choice', anonymous = false, blind = false, deleteDelayMinutes = null, description = null, versus = false }) {
   title = title.trim()
   if (title.length < 3 || title.length > 200) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll data')
   if (blind && deleteDelayMinutes === 0) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Blind poll requires a delete delay')
@@ -46,7 +46,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
     const unique = dedupeOptions(options)
     if (unique.length < 2) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Invalid poll data')
     if (pollType === 'quiz' && !unique.some(o => o.is_correct)) throw CError.fromCode(ERROR_CODES.INVALID_DATA, 'Quiz requires a correct answer')
-    const pollId = await insertPoll(base)
+    const pollId = await insertPoll({ ...base, versus: pollType === 'multiple_choice' && versus && unique.length === 2 })
     await insertOptions(pollId, unique)
     saveLastPoll({ id: pollId, title, createdAt: { seconds: Date.now() / 1000 }, durationMinutes })
     return pollId
@@ -81,7 +81,7 @@ async function createPoll ({ title, options, durationMinutes = 30, pollType = 'm
 async function getPoll (id) {
   const { data, error } = await supabase
     .from('polls')
-    .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes, rating_scale, image_url, explanation, session_id')
+    .select('id, title, description, created_at, closed_at, author_id, duration_minutes, poll_type, blind, delete_delay_minutes, rating_scale, image_url, explanation, session_id, versus')
     .eq('id', id)
     .single()
   if (error || !data) throw CError.fromCode(ERROR_CODES.POLL_NOT_FOUND)
@@ -97,7 +97,8 @@ async function getPoll (id) {
     ratingScale: data.rating_scale ?? null,
     imageUrl: data.image_url || null,
     explanation: data.explanation || null,
-    sessionId: data.session_id || null
+    sessionId: data.session_id || null,
+    versus: data.versus ?? false
   }
 }
 

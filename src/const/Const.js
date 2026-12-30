@@ -21,6 +21,7 @@ export const POLL_VIEW_OPTIONS = ['vote', 'bars', 'pie']
 export const QUIZ_SESSION_ALLOWED_DURATIONS = [15, 30, 60, 360, 1440]
 export const SUPPORTED_LANGS = ['en', 'es']
 export const DELETE_DELAY_OPTIONS = [0, 1, 6, 12, 24]
+export const RANKING_MEDAL_COLORS = ['#f59e0b', '#94a3b8', '#b45309']
 
 const ERRORS = {
   15: 'poll not found',

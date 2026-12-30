@@ -148,6 +148,7 @@ export default function CreatePoll () {
     if (!v) return
     setPollType(v)
     if (v !== 'multiple_choice') { setHasCorrectAnswer(false); setVersus(false) }
+    if (v === 'ranking') { setBlind(true) } else { setBlind(false) }
     requestAnimationFrame(() => {
       const selected = pollTypeScrollRef.current?.querySelector('[aria-pressed="true"]')
       selected?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
@@ -549,6 +550,7 @@ export default function CreatePoll () {
                   deleteDelay={deleteDelay} setDeleteDelay={setDeleteDelay}
                   webhookUrl={webhookUrl} setWebhookUrl={setWebhookUrl}
                   webhookUrlError={webhookUrlError} setWebhookUrlError={setWebhookUrlError}
+                  hiddenOptions={pollType === 'ranking' ? ['blind'] : undefined}
                 />
               </Box>
             )}

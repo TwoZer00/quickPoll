@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isPollClosed, computeBordaScores } from '../../utils/utils'
+import { isPollClosed, computeBordaScores, computeRankingInsights, computeRankingOptionStats } from '../../utils/utils'
 
 describe('isPollClosed', () => {
   it('returns false when poll is still open', () => {
@@ -77,5 +77,96 @@ describe('computeBordaScores', () => {
     ]
     const scores = computeBordaScores(opts, responses)
     expect(scores).toEqual({ a: 0, b: 0, c: 0 })
+  })
+})
+
+const THREE_OPTS = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+const TWO_VOTERS = [
+  { user_id: 'u1', option_id: 'a', position: 1 },
+  { user_id: 'u1', option_id: 'b', position: 2 },
+  { user_id: 'u1', option_id: 'c', position: 3 },
+  { user_id: 'u2', option_id: 'a', position: 1 },
+  { user_id: 'u2', option_id: 'b', position: 2 },
+  { user_id: 'u2', option_id: 'c', position: 3 }
+]
+
+describe('computeRankingOptionStats', () => {
+  it('returns zero stats when no responses', () => {
+    const stats = computeRankingOptionStats(THREE_OPTS, [])
+    expect(stats.a.firstChoiceCount).toBe(0)
+    expect(stats.a.avgPosition).toBeNull()
+    expect(stats.a.bordaScore).toBe(0)
+  })
+
+  it('counts firstChoiceCount correctly', () => {
+    const stats = computeRankingOptionStats(THREE_OPTS, TWO_VOTERS)
+    expect(stats.a.firstChoiceCount).toBe(2)
+    expect(stats.b.firstChoiceCount).toBe(0)
+    expect(stats.c.firstChoiceCount).toBe(0)
+  })
+
+  it('computes avgPosition correctly', () => {
+    const stats = computeRankingOptionStats(THREE_OPTS, TWO_VOTERS)
+    expect(stats.a.avgPosition).toBe(1.0)
+    expect(stats.b.avgPosition).toBe(2.0)
+    expect(stats.c.avgPosition).toBe(3.0)
+  })
+
+  it('computes bordaScore correctly', () => {
+    const stats = computeRankingOptionStats(THREE_OPTS, TWO_VOTERS)
+    expect(stats.a.bordaScore).toBe(6) // (3-1+1)*2 = 6
+    expect(stats.b.bordaScore).toBe(4) // (3-2+1)*2 = 4
+    expect(stats.c.bordaScore).toBe(2) // (3-3+1)*2 = 2
+  })
+
+  it('handles split votes — avgPosition reflects disagreement', () => {
+    const responses = [
+      { user_id: 'u1', option_id: 'a', position: 1 },
+      { user_id: 'u1', option_id: 'b', position: 2 },
+      { user_id: 'u1', option_id: 'c', position: 3 },
+      { user_id: 'u2', option_id: 'c', position: 1 },
+      { user_id: 'u2', option_id: 'b', position: 2 },
+      { user_id: 'u2', option_id: 'a', position: 3 }
+    ]
+    const stats = computeRankingOptionStats(THREE_OPTS, responses)
+    expect(stats.a.avgPosition).toBe(2.0)
+    expect(stats.b.avgPosition).toBe(2.0)
+    expect(stats.c.avgPosition).toBe(2.0)
+    expect(stats.a.firstChoiceCount).toBe(1)
+    expect(stats.c.firstChoiceCount).toBe(1)
+  })
+})
+
+describe('computeRankingInsights', () => {
+  it('returns low consensus and null userMatchCount when no responses', () => {
+    const result = computeRankingInsights(THREE_OPTS, [], [])
+    expect(result.consensusLevel).toBe('low')
+    expect(result.userMatchCount).toBeNull()
+  })
+
+  it('returns high consensus when all voters agree', () => {
+    const result = computeRankingInsights(THREE_OPTS, TWO_VOTERS, [])
+    expect(result.consensusLevel).toBe('high')
+  })
+
+  it('returns null userMatchCount when userRanking length differs from opts', () => {
+    const result = computeRankingInsights(THREE_OPTS, TWO_VOTERS, ['a'])
+    expect(result.userMatchCount).toBeNull()
+  })
+
+  it('counts perfect match correctly', () => {
+    const result = computeRankingInsights(THREE_OPTS, TWO_VOTERS, ['a', 'b', 'c'])
+    expect(result.userMatchCount).toBe(3)
+  })
+
+  it('counts zero matches correctly', () => {
+    const result = computeRankingInsights(THREE_OPTS, TWO_VOTERS, ['c', 'b', 'a'])
+    expect(result.userMatchCount).toBe(1) // b matches position 2
+  })
+
+  it('returns consensusScore as a number between 0 and 100', () => {
+    const result = computeRankingInsights(THREE_OPTS, TWO_VOTERS, [])
+    expect(result.consensusScore).toBeGreaterThanOrEqual(0)
+    expect(result.consensusScore).toBeLessThanOrEqual(100)
   })
 })

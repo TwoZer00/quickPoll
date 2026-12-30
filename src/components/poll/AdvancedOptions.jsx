@@ -12,7 +12,8 @@ export default function AdvancedOptions ({
   selfDestruct, setSelfDestruct,
   deleteDelay, setDeleteDelay,
   webhookUrl, setWebhookUrl,
-  webhookUrlError, setWebhookUrlError
+  webhookUrlError, setWebhookUrlError,
+  hiddenOptions
 }) {
   const { t } = useTranslation()
   const anonymousRef = useRef()
@@ -26,8 +27,10 @@ export default function AdvancedOptions ({
         size='small'
         onChange={(_, vals) => {
           setAnonymous(vals.includes('anonymous'))
-          setBlind(vals.includes('blind'))
-          if (vals.includes('blind') && deleteDelay === 0) setDeleteDelay(1)
+          if (!hiddenOptions?.includes('blind')) {
+            setBlind(vals.includes('blind'))
+            if (vals.includes('blind') && deleteDelay === 0) setDeleteDelay(1)
+          }
           setSelfDestruct(vals.includes('selfDestruct'))
         }}
         value={[anonymous && 'anonymous', blind && 'blind', selfDestruct && 'selfDestruct'].filter(Boolean)}
@@ -39,12 +42,14 @@ export default function AdvancedOptions ({
             <Typography variant='caption'>{t('create.anonymousLabel')}</Typography>
           </ToggleButton>
         </Tooltip>
-        <Tooltip title={t('create.blindPoll')} placement='bottom'>
-          <ToggleButton value='blind' ref={blindRef}>
-            <LockOutlined fontSize='small' />
-            <Typography variant='caption'>{t('create.blindLabel')}</Typography>
-          </ToggleButton>
-        </Tooltip>
+        {!hiddenOptions?.includes('blind') && (
+          <Tooltip title={t('create.blindPoll')} placement='bottom'>
+            <ToggleButton value='blind' ref={blindRef}>
+              <LockOutlined fontSize='small' />
+              <Typography variant='caption'>{t('create.blindLabel')}</Typography>
+            </ToggleButton>
+          </Tooltip>
+        )}
         <Tooltip title={t('create.selfDestructDesc')} placement='bottom'>
           <ToggleButton value='selfDestruct' ref={selfDestructRef}>
             <DeleteForever fontSize='small' />
@@ -52,6 +57,12 @@ export default function AdvancedOptions ({
           </ToggleButton>
         </Tooltip>
       </ToggleButtonGroup>
+      {hiddenOptions?.includes('blind') && (
+        <Stack direction='row' alignItems='center' gap={0.5}>
+          <LockOutlined sx={{ fontSize: 14, color: 'text.disabled' }} />
+          <Typography variant='caption' color='text.secondary'>{t('create.rankingBlindForced')}</Typography>
+        </Stack>
+      )}
 
       {selfDestruct && (
         <Box display='flex' flexDirection='column' gap={0.75}>
@@ -109,5 +120,6 @@ AdvancedOptions.propTypes = {
   webhookUrl: PropTypes.string.isRequired,
   setWebhookUrl: PropTypes.func.isRequired,
   webhookUrlError: PropTypes.string.isRequired,
-  setWebhookUrlError: PropTypes.func.isRequired
+  setWebhookUrlError: PropTypes.func.isRequired,
+  hiddenOptions: PropTypes.arrayOf(PropTypes.string)
 }

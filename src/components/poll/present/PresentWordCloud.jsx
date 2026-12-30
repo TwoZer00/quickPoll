@@ -2,7 +2,7 @@ import { Box, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material
 import { Fullscreen, FullscreenExit, HowToVote, QrCode2 } from '@mui/icons-material'
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import usePollClosed from '../../../hook/usePollClosed'
+import usePollLifecycle from '../../../hook/usePollLifecycle'
 import useFullscreen from '../../../hook/useFullscreen'
 import useTableChannel from '../../../hook/useTableChannel'
 import { getWordResponses } from '../../../supabase/utils'
@@ -15,7 +15,7 @@ import PropTypes from 'prop-types'
 export default function PresentWordCloud ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
-  const { closed, setClosed, durationMinutes } = usePollClosed(id, data.closed, data.durationMinutes)
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)

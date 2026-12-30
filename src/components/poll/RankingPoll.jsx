@@ -1,16 +1,16 @@
 import { Box, Button, Chip, IconButton, LinearProgress, Paper, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
-import { LockOutlined, MoreTime, DragIndicator } from '@mui/icons-material'
+import { LockOutlined, MoreTime } from '@mui/icons-material'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRankingResponses, setRankingResponse } from '../../supabase/utils'
-import { REQUEST_STATE } from '../../const/Const'
-import { computeBordaScores } from '../../utils/utils'
+import { RANKING_MEDAL_COLORS, REQUEST_STATE } from '../../const/Const'
+import { computeBordaScores, computeRankingInsights, computeRankingOptionStats } from '../../utils/utils'
 import { track } from '../../utils/analytics'
 import { exportRankingCSV } from '../../utils/export'
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import PropTypes from 'prop-types'
+import RankingSortableItem from './RankingSortableItem'
 import dayjs from 'dayjs'
 import usePollLifecycle from '../../hook/usePollLifecycle'
 import usePollControls from '../../hook/usePollControls'
@@ -21,23 +21,6 @@ import TimeRemain from './TimeRemain'
 import ShareMenu from './ShareMenu'
 import PollControlDialogs from './PollControlDialogs'
 import CloseVoteIcon from './CloseVoteIcon'
-
-function SortableItem ({ id, position, title, submitted }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
-  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto' }
-  return (
-    <Box
-      ref={setNodeRef} style={style}
-      sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: 1.5, border: '1px solid', borderColor: isDragging ? 'primary.main' : 'divider', bgcolor: isDragging ? 'action.selected' : 'background.paper', boxShadow: isDragging ? 4 : 0, cursor: submitted ? 'default' : 'grab', transition: 'box-shadow 0.2s, border-color 0.2s', userSelect: 'none' }}
-      {...(submitted ? {} : { ...attributes, ...listeners })}
-    >
-      <Typography variant='caption' fontWeight={700} sx={{ minWidth: 20, color: 'primary.main' }}>{position}</Typography>
-      <Typography variant='body2' sx={{ flex: 1 }}>{title}</Typography>
-      {!submitted && <DragIndicator aria-hidden='true' sx={{ color: 'text.disabled', fontSize: 18 }} />}
-    </Box>
-  )
-}
-SortableItem.propTypes = { id: PropTypes.string.isRequired, position: PropTypes.number.isRequired, title: PropTypes.string.isRequired, submitted: PropTypes.bool.isRequired }
 
 export default function RankingPoll ({ data, id, setMessage }) {
   const { t } = useTranslation()
@@ -90,6 +73,10 @@ export default function RankingPoll ({ data, id, setMessage }) {
   const voters = new Set(responses.map(r => r.user_id))
   const scores = computeBordaScores(opts, responses)
   const sortedByScore = [...opts].sort((a, b) => scores[b.id] - scores[a.id])
+  const userRanking = submitted ? items.map(o => o.id) : []
+  const insights = closed && voters.size > 0 ? computeRankingInsights(opts, responses, userRanking) : null
+  const consensusKey = insights ? `poll.rankingConsensus${insights.consensusLevel.charAt(0).toUpperCase() + insights.consensusLevel.slice(1)}` : null
+  const optionStats = closed && voters.size > 0 ? computeRankingOptionStats(opts, responses) : null
 
   return (
     <Box component={Paper} width='100%' variant='outlined' elevation={0} sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -122,14 +109,32 @@ export default function RankingPoll ({ data, id, setMessage }) {
               <Typography variant='caption' color='text.secondary'>{t('poll.rankingDragHint')}</Typography>
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <SortableContext items={items.map(o => o.id)} strategy={verticalListSortingStrategy}>
-                  {items.map((opt, i) => <SortableItem key={opt.id} id={opt.id} position={i + 1} title={opt.title} submitted={false} />)}
+                  {items.map((opt, i) => <RankingSortableItem key={opt.id} id={opt.id} position={i + 1} title={opt.title} submitted={false} />)}
                 </SortableContext>
               </DndContext>
             </>
             )
           : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-              {(submitted && !closed ? items : sortedByScore).map((opt, i) => <SortableItem key={opt.id} id={opt.id} position={i + 1} title={opt.title} submitted />)}
+              {(submitted && !closed ? items : sortedByScore).map((opt, i) => {
+                const s = optionStats?.[opt.id]
+                return (
+                  <Stack
+                    key={opt.id} direction='row' alignItems='center' gap={1.5}
+                    sx={{ p: 1.5, borderRadius: 1.5, border: '1px solid', borderColor: i < 3 ? RANKING_MEDAL_COLORS[i] : 'divider', borderLeftWidth: i < 3 ? 3 : 1, bgcolor: 'background.paper' }}
+                  >
+                    <Typography variant='caption' fontWeight={900} sx={{ minWidth: 20, textAlign: 'center', color: i < 3 ? RANKING_MEDAL_COLORS[i] : 'text.disabled' }}>{i + 1}</Typography>
+                    <Typography variant='body2' sx={{ flex: 1 }}>{opt.title}</Typography>
+                    {s && (
+                      <Stack direction='row' gap={1} flexShrink={0}>
+                        <Typography variant='caption' color='text.secondary'>{t('poll.rankingFirstChoice', { n: s.firstChoiceCount })}</Typography>
+                        <Typography variant='caption' color='text.disabled'>·</Typography>
+                        <Typography variant='caption' color='text.secondary'>{t('poll.rankingAvgPos', { n: s.avgPosition })}</Typography>
+                      </Stack>
+                    )}
+                  </Stack>
+                )
+              })}
             </Box>
             )}
       </Box>
@@ -138,7 +143,26 @@ export default function RankingPoll ({ data, id, setMessage }) {
           ? submitted
             ? <Stack direction='row' alignItems='center' justifyContent='space-between'><Typography variant='body2' color='text.secondary'>{t('poll.rankingYours')}</Typography><Button size='small' onClick={() => setSubmitted(false)}>{t('poll.rankingUpdate')}</Button></Stack>
             : <Button variant='contained' fullWidth onClick={handleSubmit} disabled={state === REQUEST_STATE.pending || items.length === 0}>{t('poll.rankingSubmit')}</Button>
-          : <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
+          : (
+            <Stack gap={1}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' flexWrap='wrap' gap={0.5}>
+                <Typography variant='body2' color='text.secondary'>{t('poll.closed')}</Typography>
+                <Stack direction='row' gap={0.75} flexWrap='wrap'>
+                  <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />
+                  {consensusKey && insights && <Chip label={<Typography variant='caption' fontWeight={600}>{t(consensusKey)}</Typography>} size='small' variant='outlined' color={insights.consensusLevel === 'high' ? 'success' : insights.consensusLevel === 'medium' ? 'warning' : 'default'} />}
+                </Stack>
+              </Stack>
+              {insights?.userMatchCount != null && (
+                <Typography variant='caption' color='text.secondary'>
+                  {insights.userMatchCount === opts.length
+                    ? t('poll.rankingUserMatchAll')
+                    : insights.userMatchCount === 0
+                      ? t('poll.rankingUserMatchNone')
+                      : t('poll.rankingUserMatch', { n: insights.userMatchCount, total: opts.length })}
+                </Typography>
+              )}
+            </Stack>
+            )}
       </Box>
       <LinearProgress variant='indeterminate' sx={{ visibility: state === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />
       <PollControlDialogs

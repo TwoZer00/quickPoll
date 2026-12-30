@@ -186,7 +186,7 @@ src/
 ├── error/              # CError class
 ├── hook/               # useColorMode, useCurrentUserId, useFullscreen, useInitAuth,
 │                       # useInstallBanner, useInstallPrompt, useLiveQuizVotes,
-│                       # useMessageSnackbar, usePollClosed, usePollControls,
+│                       # useMessageSnackbar, usePollClosed, usePollControls, usePollLifecycle,
 │                       # usePullToRefresh, useQuizPresenterSync, useServiceStatus,
 │                       # useTableChannel, useTitle, useVoteCounts
 ├── i18n/               # en.js, es.js
@@ -265,6 +265,7 @@ Run migrations in order via **Supabase Dashboard → SQL Editor**. Migration fil
 | `fix_quiz_session_close_polls.sql` | RLS policy allowing presenter to close quiz session polls |
 | `fix_rls_security.sql` | Restricts vote read to own rows; adds `closed_at` check to insert/update policies; `vote_counts` view |
 | `fix_custom_duration.sql` | Replaces fixed-values `CHECK` on `duration_minutes` with `>= 1` to allow custom durations |
+| `fix_polls_replica_identity.sql` | Sets `REPLICA IDENTITY FULL` on `polls` so Realtime payloads include all columns (needed for live duration sync) |
 
 RLS policies on `votes` and `word_responses` use `duration_minutes * 60` to enforce the poll duration server-side, preventing submissions after a poll closes.
 

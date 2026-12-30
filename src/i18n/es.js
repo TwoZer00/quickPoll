@@ -49,6 +49,7 @@ export default {
     quizHint: 'Marca la respuesta correcta. Los participantes verán si acertaron después de votar.',
     quizCorrectLabel: 'Respuesta correcta',
     quizCorrectToggle: 'Activar respuesta correcta',
+    versusToggle: 'Modo versus (2 opciones)',
     quizCorrectToggleHint: 'Una opción puede marcarse como la respuesta correcta — los participantes verán si acertaron.',
     quizSessionHint: 'Crea una secuencia de preguntas. Los participantes responden una por una.',
     quizAddQuestion: 'Agregar pregunta',
@@ -151,6 +152,7 @@ export default {
     closeConfirmTitle: '¿Cerrar encuesta?',
     closeConfirmBody: 'Esto detendrá la votación inmediatamente. Esta acción no se puede deshacer.',
     extendSuccess: 'Encuesta extendida',
+    extendedByAuthor: 'El autor extendió la encuesta — ¡más tiempo para votar!',
     extendPoll: 'Extender encuesta',
     extendConfirmTitle: '¿Extender encuesta?',
     extendConfirmBody: 'Agrega más tiempo para mantener la votación abierta.',
@@ -213,7 +215,8 @@ export default {
     quizPresenterFinished: 'Quiz cerrado',
     quizPresenterFinishConfirm: 'Esto cerrará el quiz y mostrará la clasificación final a todos los participantes.',
     quizNoQuestions: 'No se encontraron preguntas',
-    quizNoResponses: 'Sin respuestas aún'
+    quizNoResponses: 'Sin respuestas aún',
+    versusVotes: '{{n}} votos'
   },
   present: {
     qrTooltip: 'QR · arrastra para mover · +/− para redimensionar',
@@ -249,7 +252,8 @@ export default {
   },
   chart: {
     votes: 'votos',
-    sortAsc: 'Ordenar ascendente'
+    sortAsc: 'Ordenar ascendente',
+    versus: 'Versus'
   },
   mock: {
     title: '¿Cuál es el mejor lenguaje de programación?',

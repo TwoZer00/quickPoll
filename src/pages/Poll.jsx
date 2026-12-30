@@ -20,7 +20,7 @@ import CollapsibleDescription from '../components/CollapsibleDescription'
 import PropTypes from 'prop-types'
 import usePollControls from '../hook/usePollControls'
 import useCurrentUserId from '../hook/useCurrentUserId'
-import usePollClosed from '../hook/usePollClosed'
+import usePollLifecycle from '../hook/usePollLifecycle'
 import PollControlDialogs from '../components/poll/PollControlDialogs'
 import CloseVoteIcon from '../components/poll/CloseVoteIcon'
 import WordCloudPoll from '../components/poll/WordCloudPoll'
@@ -52,7 +52,6 @@ export default function Poll () {
   const [options, setOptions] = useState(data.options ?? [])
   const [option, setOption] = useState(options.find(option => option.voted)?.id || options[0]?.id)
   const [results, setResults] = useState()
-  const [duration, setDuration] = useState()
   const { id, lang } = useParams()
   const { voteCounts, applyOptimistic, revertOptimistic, refresh } = useVoteCounts(id, options)
   const scrollRef = useRef(null)
@@ -78,12 +77,6 @@ export default function Poll () {
 
   const isVoted = useMemo(() => options.some(o => o.voted), [options])
   const totalVotes = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
-
-  useEffect(() => {
-    if (duration !== undefined && duration <= 0) { setData((value) => ({ ...value, closed: true })); setMessage({ message: t('poll.justClosed'), severity: 'info' }) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when duration hits 0; setData/setMessage/t are stable
-  }, [duration])
-
   useEffect(() => {
     if (data?.closed) { !isVoted && setOption('-1') }
   }, [data, isVoted])
@@ -94,11 +87,11 @@ export default function Poll () {
 
   const controls = usePollControls(id, {
     onClose: () => setData(v => ({ ...v, closed: true })),
-    onExtend: (mins) => setData(v => ({ ...v, durationMinutes: v.durationMinutes + mins })),
+    onExtend: () => {},
     setMessage
   })
   const authorId = useCurrentUserId()
-  const [realtimeClosed] = usePollClosed(id, data.closed)
+  const { closed: realtimeClosed, durationMinutes } = usePollLifecycle(id, data, () => setMessage({ message: t('poll.extendedByAuthor'), severity: 'info' }), authorId)
   useEffect(() => {
     if (realtimeClosed && !data.closed) {
       setData(v => ({ ...v, closed: true }))
@@ -110,7 +103,8 @@ export default function Poll () {
   const isBlind = data.blind && !data.closed
   const [searchParams] = useSearchParams()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
-  const [viewMode, setViewMode] = useState(POLL_VIEW_OPTIONS.includes(paramView) ? paramView : data.closed ? 'bars' : 'vote')
+  const versusAvailable = data.versus && options.length === 2
+  const [viewMode, setViewMode] = useState(POLL_VIEW_OPTIONS.includes(paramView) ? paramView : data.closed ? 'bars' : versusAvailable ? 'versus' : 'vote')
   const [peekResults, setPeekResults] = useState(!isBlind && POLL_VIEW_OPTIONS.includes(paramView) && paramView !== 'vote')
 
   if (data.pollType === 'word_cloud') return <><Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}><PollPageWrapper lang={lang}><WordCloudPoll data={data} id={id} setMessage={setMessage} /></PollPageWrapper></Box></>
@@ -147,7 +141,7 @@ export default function Poll () {
                   {!data?.closed
                     ? (
                       <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
-                        <TimeRemain setDuration={setDuration} date={data && data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+                        <TimeRemain createdAtMs={data && data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => { setData(v => ({ ...v, closed: true })); setMessage({ message: t('poll.justClosed'), severity: 'info' }) }} />
                         {totalVotes > 0 && !isVoted && !peekResults && !isBlind && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{totalVotes}</Typography>} size='small' variant='outlined' />}
                         {isBlind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
                         {isAuthor && data.deleteDelayMinutes !== null && <Tooltip title={data.deleteDelayMinutes === 0 ? t('poll.deletingSoon') : t('poll.deletingAt', { time: dayjs(data.createdAt.seconds * 1000 + (data.durationMinutes + data.deleteDelayMinutes) * 60000).format('HH:mm') })}><DeleteForeverIcon sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
@@ -169,7 +163,7 @@ export default function Poll () {
                       {(data?.closed || quizResult) && totalVotes > 0 && <Typography variant='caption' color='text.secondary'>{t('poll.quizScore', { correct: voteCounts[options.find(o => o.is_correct)?.id] ?? 0, total: totalVotes })}</Typography>}
                     </Box>
                   )}
-                  {!data?.closed && viewMode === 'vote' && !isQuiz && (
+                  {!data?.closed && (viewMode === 'vote' || viewMode === 'versus') && !isQuiz && (
                     <>
                       {!isVoted && Object.values(voteCounts).some(v => v > 0) && !isBlind && <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(true); setViewMode('bars') }}>{t('poll.seeResults')}</Button>}
                       <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
@@ -180,12 +174,12 @@ export default function Poll () {
                       </Box>
                     </>
                   )}
-                  {!data?.closed && viewMode === 'vote' && isQuiz && !isVoted && (
+                  {!data?.closed && (viewMode === 'vote' || viewMode === 'versus') && isQuiz && !isVoted && (
                     <Box sx={{ ml: 'auto' }}>
                       <Button type='submit' variant='contained' color='primary' size='large' sx={{ px: 4, animation: 'pulse 2s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { boxShadow: '0 0 0 0 rgba(57,73,171,0.5)' }, '50%': { boxShadow: '0 0 0 8px rgba(57,73,171,0)' } } }} disabled={!data || state === REQUEST_STATE.pending}>{t('poll.vote')}</Button>
                     </Box>
                   )}
-                  {!data?.closed && viewMode !== 'vote' && !isVoted && <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(false); setViewMode('vote') }}>{t('poll.backToVote')}</Button>}
+                  {!data?.closed && viewMode !== 'vote' && viewMode !== 'versus' && !isVoted && <Button size='small' color='inherit' sx={{ color: 'text.secondary' }} onClick={() => { setPeekResults(false); setViewMode('vote') }}>{t('poll.backToVote')}</Button>}
                   {data?.closed && <Typography variant='body2' color='text.secondary' align='center' sx={{ width: '100%' }}>{t('poll.closed')}</Typography>}
                 </Box>
                 <LinearProgress variant='indeterminate' sx={{ visibility: state === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />

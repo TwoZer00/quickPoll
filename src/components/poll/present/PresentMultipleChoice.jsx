@@ -1,5 +1,5 @@
 import { Box, Chip, IconButton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
-import { BarChart as BarChartIcon, DonutLarge, Fullscreen, FullscreenExit, HowToVote, QrCode2 } from '@mui/icons-material'
+import { BarChart as BarChartIcon, CompareArrows, DonutLarge, Fullscreen, FullscreenExit, HowToVote, QrCode2 } from '@mui/icons-material'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import useVoteCounts from '../../../hook/useVoteCounts'
@@ -8,6 +8,7 @@ import useFullscreen from '../../../hook/useFullscreen'
 import { assignColors } from '../../../utils/color'
 import BarChartView from '../../charts/BarChartView'
 import PieChartView from '../../charts/PieChartView'
+import VersusView from '../VersusView'
 import TimeRemain from '../TimeRemain'
 import CollapsibleDescription from '../../CollapsibleDescription'
 import DraggableQr from './DraggableQr'
@@ -16,9 +17,9 @@ import PropTypes from 'prop-types'
 export default function PresentMultipleChoice ({ data, id }) {
   const { t, i18n } = useTranslation()
   const { voteCounts } = useVoteCounts(id, data.options)
-  const [viewMode, setViewMode] = useState('bars')
-  const [duration, setDuration] = useState()
-  const [closed, setClosed] = usePollClosed(id, data.closed)
+  const versusAvailable = data.versus && data.options.length === 2
+  const [viewMode, setViewMode] = useState(versusAvailable ? 'versus' : 'bars')
+  const { closed, setClosed, durationMinutes } = usePollClosed(id, data.closed, data.durationMinutes)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -43,8 +44,6 @@ export default function PresentMultipleChoice ({ data, id }) {
   const scale = useMemo(() => chartSize.w > 0 ? Math.min(chartSize.w / 480, chartSize.h / 320, 2.5) : 1, [chartSize])
   const pieSize = useMemo(() => chartSize.h > 0 ? Math.round(Math.min(chartSize.h * 0.8, chartSize.w * 0.45, 520)) : 320, [chartSize])
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
       <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
@@ -53,7 +52,7 @@ export default function PresentMultipleChoice ({ data, id }) {
           {data.description && <CollapsibleDescription text={data.description} />}
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
-              ? <TimeRemain setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              ? <TimeRemain createdAtMs={data.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
             {total > 0 && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{total}</Typography>} size='small' variant='outlined' />}
           </Stack>
@@ -65,6 +64,7 @@ export default function PresentMultipleChoice ({ data, id }) {
           >
             <ToggleButton value='bars'><BarChartIcon /></ToggleButton>
             <ToggleButton value='pie'><DonutLarge /></ToggleButton>
+            {versusAvailable && <ToggleButton value='versus'><CompareArrows /></ToggleButton>}
           </ToggleButtonGroup>
           <Tooltip title={t('present.qrTooltip')} placement='bottom'>
             <IconButton onClick={() => { setShowQr(v => !v); setQrKey(k => k + 1) }} sx={{ minWidth: 48, minHeight: 48, color: showQr ? 'primary.main' : 'inherit' }}>
@@ -83,7 +83,9 @@ export default function PresentMultipleChoice ({ data, id }) {
             ? <Typography variant='h6' color='text.disabled'>{t('poll.noVotesYet')}</Typography>
             : viewMode === 'bars'
               ? <Box sx={{ width: '100%' }}><BarChartView options={coloredOptions} voteCounts={voteCounts} scale={scale} /></Box>
-              : <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />}
+              : viewMode === 'pie'
+                ? <PieChartView options={coloredOptions} voteCounts={voteCounts} size={pieSize} />
+                : <VersusView options={coloredOptions} voteCounts={voteCounts} width={chartSize.w || '100%'} height={Math.min(chartSize.h * 0.4, 280)} />}
         {showQr && <DraggableQr key={qrKey} url={pollUrl} />}
       </Box>
     </Box>

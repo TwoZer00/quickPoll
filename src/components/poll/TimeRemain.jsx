@@ -1,31 +1,12 @@
-import { useEffect, useState } from 'react'
 import { Chip, Skeleton } from '@mui/material'
 import { TimerOutlined } from '@mui/icons-material'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
-import dayjs from 'dayjs'
+import useTimeRemaining from '../../hook/useTimeRemaining'
 
-export default function TimeRemain ({ date, setDuration, durationMinutes = 30 }) {
+export default function TimeRemain ({ createdAtMs, durationMinutes, onExpire }) {
   const { t } = useTranslation()
-  const [diff, setDiff] = useState()
-  const durationSeconds = durationMinutes * 60
-
-  useEffect(() => {
-    const calc = () => durationSeconds - dayjs().diff(dayjs(date), 's')
-    const d = calc()
-    setDiff(Math.max(d, 0))
-    if (d <= 0) return
-    const interval = setInterval(() => {
-      const d = calc()
-      setDiff(Math.max(d, 0))
-      if (d <= 0) clearInterval(interval)
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [date, durationSeconds])
-
-  useEffect(() => {
-    if (diff != null) setDuration(diff)
-  }, [diff, setDuration])
+  const diff = useTimeRemaining(createdAtMs, durationMinutes, onExpire)
 
   const formatTime = (d) => {
     if (d > 86400) return t('time.dayLeft', { d: Math.floor(d / 86400), h: Math.floor((d % 86400) / 3600) })
@@ -34,23 +15,18 @@ export default function TimeRemain ({ date, setDuration, durationMinutes = 30 })
     return t('time.secLeft', { n: d })
   }
 
-  if (date && diff != null) {
-    return (
-      <Chip
-        icon={<TimerOutlined />} label={formatTime(diff)} size='small' variant='outlined'
-        role='timer' aria-live='polite'
-        sx={{ alignSelf: 'flex-start' }}
-      />
-    )
-  } else {
-    return (
-      <Skeleton variant='rounded' width={100} height={24} sx={{ borderRadius: 3 }} />
-    )
-  }
+  if (diff == null) return <Skeleton variant='rounded' width={100} height={24} sx={{ borderRadius: 3 }} />
+  return (
+    <Chip
+      icon={<TimerOutlined />} label={formatTime(diff)} size='small' variant='outlined'
+      role='timer' aria-live='polite'
+      sx={{ alignSelf: 'flex-start' }}
+    />
+  )
 }
 
 TimeRemain.propTypes = {
-  date: PropTypes.number,
-  setDuration: PropTypes.func.isRequired,
-  durationMinutes: PropTypes.number
+  createdAtMs: PropTypes.number,
+  durationMinutes: PropTypes.number,
+  onExpire: PropTypes.func
 }

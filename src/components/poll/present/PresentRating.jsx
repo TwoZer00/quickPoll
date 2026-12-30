@@ -14,8 +14,7 @@ import PropTypes from 'prop-types'
 export default function PresentRating ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
-  const [duration, setDuration] = useState()
-  const [closed, setClosed] = usePollClosed(id, data.closed)
+  const { closed, setClosed, durationMinutes } = usePollClosed(id, data.closed, data.durationMinutes)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -28,8 +27,6 @@ export default function PresentRating ({ data, id }) {
   }, [id])
 
   useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses: r }) => setResponses(r)).catch(() => {}))
-
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const total = responses.length
   const avg = total > 0 ? (responses.reduce((s, r) => s + r.value, 0) / total).toFixed(1) : null
@@ -44,7 +41,7 @@ export default function PresentRating ({ data, id }) {
           {data.description && <CollapsibleDescription text={data.description} />}
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
-              ? <TimeRemain setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              ? <TimeRemain createdAtMs={data.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
             {total > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.ratingVotes', { n: total })}</Typography>} size='small' variant='outlined' />}
           </Stack>

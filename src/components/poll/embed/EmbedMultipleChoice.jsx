@@ -6,21 +6,20 @@ import { getResults, setVote } from '../../../supabase/utils'
 import { REQUEST_STATE } from '../../../const/Const'
 import { track } from '../../../utils/analytics'
 import useVoteCounts from '../../../hook/useVoteCounts'
-import usePollClosed from '../../../hook/usePollClosed'
+import usePollLifecycle from '../../../hook/usePollLifecycle'
 import OptionsList from '../OptionsList'
 import TimeRemain from '../TimeRemain'
 import GoogleAd from '../../GoogleAd'
 import PropTypes from 'prop-types'
 import dayjs from 'dayjs'
 
-export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = false }) {
+export default function EmbedMultipleChoice ({ data, id, isQuiz = false }) {
   const { t, i18n } = useTranslation()
-  const [data, setData] = useState(initialData)
   const [state, setState] = useState()
-  const [options, setOptions] = useState(initialData.options)
+  const [options, setOptions] = useState(data.options)
   const [option, setOption] = useState(options.find(o => o.voted)?.id || options[0]?.id)
   const [results, setResults] = useState()
-  const [duration, setDuration] = useState()
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data)
   const [message, setMessage] = useState()
   const { voteCounts, applyOptimistic, revertOptimistic } = useVoteCounts(id, options)
   const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
@@ -32,10 +31,10 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
   }, [isQuiz, isVoted, votedOption])
 
   useEffect(() => {
-    if (data.closed && options.find(o => o.voted)?.id === option) {
+    if (closed && options.find(o => o.voted)?.id === option) {
       getResults(id).then(setResults)
     }
-  }, [data, id, option, options])
+  }, [closed, id, option, options])
 
   const handleSubmit = (event) => {
     setState(REQUEST_STATE.pending)
@@ -57,13 +56,9 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
       })
   }
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setData(v => ({ ...v, closed: true })) }, [duration])
-  useEffect(() => { if (data?.closed && !isVoted) setOption('-1') }, [data]) // eslint-disable-line react-hooks/exhaustive-deps -- isVoted intentionally excluded; only sync option when poll closes
+  useEffect(() => { if (closed && !isVoted) setOption('-1') }, [closed]) // eslint-disable-line react-hooks/exhaustive-deps -- isVoted intentionally excluded; only sync option when poll closes
 
-  const [pollClosed] = usePollClosed(id, data.closed)
-  useEffect(() => { if (pollClosed) setData(v => ({ ...v, closed: true })) }, [pollClosed])
-
-  const isBlind = data.blind && !data.closed
+  const isBlind = data.blind && !closed
 
   return (
     <Stack sx={{ p: 1.5, gap: 1.5, minHeight: '100dvh', bgcolor: 'background.default' }}>
@@ -78,8 +73,8 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
                 <Button size='small' endIcon={<OpenInNew fontSize='small' />} sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>QuickPoll</Button>
               </MuiLink>
             </Stack>
-            {!data?.closed
-              ? <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            {!closed
+              ? <TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
             <OptionsList poll={{ ...data, id }} options={options} option={option} setOptions={setOptions} handleChange={(e) => setOption(e.target.value)} results={results} id={id} setResults={setResults} voteCounts={isBlind ? {} : voteCounts} />
             {isQuiz && isVoted && quizResult && (
@@ -94,7 +89,7 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
                 )}
               </Box>
             )}
-            {!data?.closed && !isQuiz && (
+            {!closed && !isQuiz && (
               <Button
                 type='submit' variant='contained' size='large' sx={{ alignSelf: 'end', px: 4 }}
                 disabled={!data || options.find(o => o.voted)?.id === option || state === REQUEST_STATE.pending}
@@ -102,7 +97,7 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
                 {t('poll.vote')}
               </Button>
             )}
-            {!data?.closed && isQuiz && !isVoted && (
+            {!closed && isQuiz && !isVoted && (
               <Button
                 type='submit' variant='contained' size='large' sx={{ alignSelf: 'end', px: 4 }}
                 disabled={!data || state === REQUEST_STATE.pending}
@@ -110,7 +105,7 @@ export default function EmbedMultipleChoice ({ data: initialData, id, isQuiz = f
                 {t('poll.vote')}
               </Button>
             )}
-            {data?.closed && <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
+            {closed && <Typography variant='body2' color='text.secondary' align='center'>{t('poll.closed')}</Typography>}
             {message && <Typography variant='caption' color={message.severity === 'error' ? 'error' : 'success.main'}>{message.text}</Typography>}
           </Box>
           <LinearProgress variant='indeterminate' sx={{ visibility: state === REQUEST_STATE.pending ? 'visible' : 'hidden' }} />

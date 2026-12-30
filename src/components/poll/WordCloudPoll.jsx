@@ -9,7 +9,7 @@ import { track } from '../../utils/analytics'
 import { exportWordCloudCSV } from '../../utils/export'
 import PropTypes from 'prop-types'
 import dayjs from 'dayjs'
-import usePollClosed from '../../hook/usePollClosed'
+import usePollLifecycle from '../../hook/usePollLifecycle'
 import usePollControls from '../../hook/usePollControls'
 import useCurrentUserId from '../../hook/useCurrentUserId'
 import useTableChannel from '../../hook/useTableChannel'
@@ -53,13 +53,11 @@ export default function WordCloudPoll ({ data, id, setMessage }) {
   const [userResponse, setUserResponse] = useState(null)
   const [input, setInput] = useState('')
   const [state, setState] = useState(REQUEST_STATE.none)
-  const [duration, setDuration] = useState()
-  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
-  const [closed, setClosed] = usePollClosed(id, data.closed)
-  const [view, setView] = useState('cloud')
   const authorId = useCurrentUserId()
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data, () => setMessage({ message: t('poll.extendedByAuthor'), severity: 'info' }), authorId)
+  const [view, setView] = useState('cloud')
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: () => {}, setMessage })
 
   useEffect(() => {
     getWordResponses(id).then(({ responses: r, userResponse: ur }) => {
@@ -69,7 +67,6 @@ export default function WordCloudPoll ({ data, id, setMessage }) {
     })
   }, [id])
   useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses: r }) => setResponses(r)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -109,7 +106,7 @@ export default function WordCloudPoll ({ data, id, setMessage }) {
         {!closed && (
           <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
             <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
-              <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />
+              <TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
               {data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}
             </Stack>
             <ToggleButtonGroup size='small' value={view} exclusive onChange={(_, v) => v && setView(v)}>

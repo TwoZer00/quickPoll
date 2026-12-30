@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getWordResponses, setWordResponse } from '../../../supabase/utils'
 import { REQUEST_STATE } from '../../../const/Const'
 import { track } from '../../../utils/analytics'
-import usePollClosed from '../../../hook/usePollClosed'
+import usePollLifecycle from '../../../hook/usePollLifecycle'
 import useTableChannel from '../../../hook/useTableChannel'
 import WordCloudView from '../../charts/WordCloudView'
 import CollapsibleDescription from '../../CollapsibleDescription'
@@ -20,8 +20,7 @@ export default function EmbedWordCloud ({ data, id }) {
   const [userResponse, setUserResponse] = useState(null)
   const [input, setInput] = useState('')
   const [state, setState] = useState(REQUEST_STATE.none)
-  const [duration, setDuration] = useState()
-  const [closed, setClosed] = usePollClosed(id, data.closed)
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data)
   const [message, setMessage] = useState()
   const pollUrl = `${window.location.origin}/${i18n.language?.slice(0, 2) || 'en'}/poll/${id}`
 
@@ -34,8 +33,6 @@ export default function EmbedWordCloud ({ data, id }) {
   }, [id])
 
   useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses: r }) => setResponses(r)))
-
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -68,7 +65,7 @@ export default function EmbedWordCloud ({ data, id }) {
             </MuiLink>
           </Stack>
           {!closed
-            ? <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            ? <TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
             : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
           <Box sx={{ height: 200 }}>
             {responses.length > 0

@@ -15,8 +15,7 @@ import PropTypes from 'prop-types'
 export default function PresentWordCloud ({ data, id }) {
   const { t, i18n } = useTranslation()
   const [responses, setResponses] = useState([])
-  const [duration, setDuration] = useState()
-  const [closed, setClosed] = usePollClosed(id, data.closed)
+  const { closed, setClosed, durationMinutes } = usePollClosed(id, data.closed, data.durationMinutes)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const [showQr, setShowQr] = useState(false)
   const [qrKey, setQrKey] = useState(0)
@@ -42,8 +41,6 @@ export default function PresentWordCloud ({ data, id }) {
 
   useTableChannel('word_responses', id, () => getWordResponses(id).then(({ responses: r }) => setResponses(r)).catch(() => {}))
 
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: 'background.default', p: { xs: 3, md: 6 }, gap: 4 }}>
       <Stack direction='row' alignItems='flex-start' justifyContent='space-between' gap={2}>
@@ -52,7 +49,7 @@ export default function PresentWordCloud ({ data, id }) {
           {data.description && <CollapsibleDescription text={data.description} />}
           <Stack direction='row' alignItems='center' gap={1}>
             {!closed
-              ? <TimeRemain setDuration={setDuration} date={data.createdAt?.seconds * 1000} durationMinutes={data.durationMinutes} />
+              ? <TimeRemain createdAtMs={data.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
               : <Typography variant='caption' color='text.secondary'>{t('poll.closed')}</Typography>}
             {responses.length > 0 && <Chip icon={<HowToVote fontSize='small' />} label={<Typography variant='caption' fontWeight={600}>{responses.length}</Typography>} size='small' variant='outlined' />}
           </Stack>

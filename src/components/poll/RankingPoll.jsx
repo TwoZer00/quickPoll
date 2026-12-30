@@ -12,7 +12,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } 
 import { CSS } from '@dnd-kit/utilities'
 import PropTypes from 'prop-types'
 import dayjs from 'dayjs'
-import usePollClosed from '../../hook/usePollClosed'
+import usePollLifecycle from '../../hook/usePollLifecycle'
 import usePollControls from '../../hook/usePollControls'
 import useCurrentUserId from '../../hook/useCurrentUserId'
 import useTableChannel from '../../hook/useTableChannel'
@@ -45,12 +45,10 @@ export default function RankingPoll ({ data, id, setMessage }) {
   const [responses, setResponses] = useState([])
   const [submitted, setSubmitted] = useState(false)
   const [state, setState] = useState(REQUEST_STATE.none)
-  const [duration, setDuration] = useState()
-  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
-  const [closed, setClosed] = usePollClosed(id, data.closed)
   const authorId = useCurrentUserId()
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data, () => setMessage({ message: t('poll.extendedByAuthor'), severity: 'info' }), authorId)
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: () => {}, setMessage })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
@@ -69,7 +67,6 @@ export default function RankingPoll ({ data, id, setMessage }) {
     })
   }, [id, data.options])
   useTableChannel('ranking_responses', id, () => getRankingResponses(id).then(({ responses: r }) => setResponses(r)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return
@@ -115,7 +112,7 @@ export default function RankingPoll ({ data, id, setMessage }) {
         </Stack>
         <CollapsibleDescription text={data?.description} />
         {!closed
-          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />{voters.size > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />}{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
+          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />{voters.size > 0 && <Chip label={<Typography variant='caption' fontWeight={600}>{t('poll.rankingVoters', { n: voters.size })}</Typography>} size='small' variant='outlined' />}{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
           : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
       <Box px={2.5} py={2} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

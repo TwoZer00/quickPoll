@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getRatingResponses, setRatingResponse } from '../../../supabase/utils'
 import { REQUEST_STATE } from '../../../const/Const'
 import { track } from '../../../utils/analytics'
-import usePollClosed from '../../../hook/usePollClosed'
+import usePollLifecycle from '../../../hook/usePollLifecycle'
 import useTableChannel from '../../../hook/useTableChannel'
 import TimeRemain from '../TimeRemain'
 import GoogleAd from '../../GoogleAd'
@@ -18,8 +18,7 @@ export default function EmbedRating ({ data, id }) {
   const [userResponse, setUserResponse] = useState(null)
   const [hovered, setHovered] = useState(null)
   const [state, setState] = useState(REQUEST_STATE.none)
-  const [duration, setDuration] = useState()
-  const [closed, setClosed] = usePollClosed(id, data.closed)
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data)
   const [message, setMessage] = useState()
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
@@ -30,8 +29,6 @@ export default function EmbedRating ({ data, id }) {
   }, [id])
 
   useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses: r }) => setResponses(r)))
-
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const handleSubmit = async (value) => {
     setState(REQUEST_STATE.pending)
@@ -64,7 +61,7 @@ export default function EmbedRating ({ data, id }) {
             </MuiLink>
           </Stack>
           {!closed
-            ? <TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={data?.durationMinutes} />
+            ? <TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />
             : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
           {(userResponse || closed) && avg && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

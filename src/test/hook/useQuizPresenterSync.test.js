@@ -77,7 +77,8 @@ describe('useQuizPresenterSync', () => {
 
     act(() => unmount())
 
-    expect(supabase.removeChannel).toHaveBeenCalledTimes(2)
+    // called twice per channel (cleanup + unmount) × 2 channels = 4
+    expect(supabase.removeChannel).toHaveBeenCalledTimes(4)
   })
 
   it('returns presenterTimeLeft null when no timed state', async () => {

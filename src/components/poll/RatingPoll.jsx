@@ -8,7 +8,7 @@ import { track } from '../../utils/analytics'
 import { exportRatingCSV } from '../../utils/export'
 import PropTypes from 'prop-types'
 import dayjs from 'dayjs'
-import usePollClosed from '../../hook/usePollClosed'
+import usePollLifecycle from '../../hook/usePollLifecycle'
 import usePollControls from '../../hook/usePollControls'
 import useCurrentUserId from '../../hook/useCurrentUserId'
 import useTableChannel from '../../hook/useTableChannel'
@@ -24,12 +24,10 @@ export default function RatingPoll ({ data, id, setMessage }) {
   const [userResponse, setUserResponse] = useState(null)
   const [hovered, setHovered] = useState(null)
   const [state, setState] = useState(REQUEST_STATE.none)
-  const [duration, setDuration] = useState()
-  const [durationMinutes, setDurationMinutes] = useState(data.durationMinutes)
-  const [closed, setClosed] = usePollClosed(id, data.closed)
   const authorId = useCurrentUserId()
+  const { closed, setClosed, durationMinutes } = usePollLifecycle(id, data, () => setMessage({ message: t('poll.extendedByAuthor'), severity: 'info' }), authorId)
   const isAuthorResolved = authorId === data.author_id
-  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: (mins) => setDurationMinutes(v => v + mins), setMessage })
+  const controls = usePollControls(id, { onClose: () => setClosed(true), onExtend: () => {}, setMessage })
   const scale = data.ratingScale ?? 5
   const isStars = scale === 5
 
@@ -37,7 +35,6 @@ export default function RatingPoll ({ data, id, setMessage }) {
     getRatingResponses(id).then(({ responses: r, userResponse: ur }) => { setResponses(r); setUserResponse(ur) })
   }, [id])
   useTableChannel('rating_responses', id, () => getRatingResponses(id).then(({ responses: r }) => setResponses(r)))
-  useEffect(() => { if (duration !== undefined && duration <= 0) setClosed(true) }, [duration]) // eslint-disable-line react-hooks/exhaustive-deps -- setClosed is stable; only react to duration hitting 0
 
   const handleSubmit = async (value) => {
     setState(REQUEST_STATE.pending)
@@ -78,7 +75,7 @@ export default function RatingPoll ({ data, id, setMessage }) {
         </Stack>
         <CollapsibleDescription text={data?.description} />
         {!closed
-          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain setDuration={setDuration} date={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} />{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
+          ? <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'><TimeRemain createdAtMs={data?.createdAt?.seconds * 1000} durationMinutes={durationMinutes} onExpire={() => setClosed(true)} />{data.blind && <Tooltip title={t('poll.blindActive')}><LockOutlined sx={{ fontSize: 16, color: 'text.disabled' }} /></Tooltip>}</Stack>
           : <Typography variant='caption' color='text.secondary'>{t('poll.created', { date: dayjs(data.createdAt.seconds * 1000).format('DD/MM/YYYY HH:mm') })}</Typography>}
       </Box>
       {(userResponse || closed) && total > 0 && (

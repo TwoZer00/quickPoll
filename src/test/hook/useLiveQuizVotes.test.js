@@ -41,7 +41,8 @@ describe('useLiveQuizVotes', () => {
       renderHook(() => useLiveQuizVotes(['poll-1', 'poll-2'], {}))
     })
 
-    expect(supabase.channel).toHaveBeenCalledTimes(2)
+    // called twice per pollId: once to clean up existing, once to create new
+    expect(supabase.channel).toHaveBeenCalledTimes(4)
     expect(supabase.channel).toHaveBeenCalledWith('present_votes:poll-1')
     expect(supabase.channel).toHaveBeenCalledWith('present_votes:poll-2')
   })
@@ -57,7 +58,8 @@ describe('useLiveQuizVotes', () => {
 
     act(() => unmount())
 
-    expect(supabase.removeChannel).toHaveBeenCalledTimes(2)
+    // 2 cleanup calls at subscription start + 2 on unmount
+    expect(supabase.removeChannel).toHaveBeenCalledTimes(4)
   })
 
   it('does not subscribe when pollIds is empty', () => {

@@ -40,7 +40,7 @@ describe('useVoteCounts', () => {
   })
 
   it('loads initial counts from Supabase', async () => {
-    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a' }, { option_id: 'a' }, { option_id: 'b' }]))
+    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a', votes: 2 }, { option_id: 'b', votes: 1 }]))
     let result
     await act(async () => {
       result = renderHook(() => useVoteCounts('poll-1', OPTIONS))
@@ -49,7 +49,7 @@ describe('useVoteCounts', () => {
   })
 
   it('applyOptimistic increments new option and decrements old', async () => {
-    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a' }, { option_id: 'b' }]))
+    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a', votes: 1 }, { option_id: 'b', votes: 1 }]))
     let result
     await act(async () => {
       result = renderHook(() => useVoteCounts('poll-1', OPTIONS))
@@ -70,7 +70,7 @@ describe('useVoteCounts', () => {
   })
 
   it('revertOptimistic undoes applyOptimistic', async () => {
-    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a' }]))
+    mockFrom.mockReturnValue(makeQuery([{ option_id: 'a', votes: 1 }]))
     let result
     await act(async () => {
       result = renderHook(() => useVoteCounts('poll-1', OPTIONS))
@@ -89,7 +89,8 @@ describe('useVoteCounts', () => {
       unmount = r.unmount
     })
     act(() => unmount())
-    expect(supabase.removeChannel).toHaveBeenCalledTimes(1)
+    // called twice: once to clean up any existing channel before subscribing, once on unmount
+    expect(supabase.removeChannel).toHaveBeenCalledTimes(2)
   })
 
   it('skips subscription when pollId is empty', () => {

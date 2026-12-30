@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Box, Chip, RadioGroup, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { BallotOutlined, CheckCircle, DonutLarge, BarChart as BarChartIcon, HowToVote } from '@mui/icons-material'
+import { BallotOutlined, CheckCircle, DonutLarge, BarChart as BarChartIcon, HowToVote, CompareArrows } from '@mui/icons-material'
 import { PropTypes } from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { assignColors } from '../../utils/color'
@@ -10,13 +10,16 @@ import PieChartView from '../charts/PieChartView'
 import BarChartView from '../charts/BarChartView'
 import FadeScroll from '../FadeScroll'
 import { POLL_VIEW_OPTIONS } from '../../const/Const'
+import VersusView from './VersusView'
 
 const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, disableUrlSync = false, initialView, forceShowResult = false, isVoted = false, onViewChange, pieSize, headerExtra }) => {
+  const versusAvailable = poll.versus && options.length === 2
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const paramView = searchParams.get('resultsOnly')?.toLowerCase()
   const preview = import.meta.env.DEV && searchParams.get('preview') === '1'
-  const [viewMode, setViewMode] = useState(POLL_VIEW_OPTIONS.includes(paramView) ? paramView : initialView ?? (poll.closed ? 'bars' : 'vote'))
+  const allViewOptions = useMemo(() => versusAvailable ? [...POLL_VIEW_OPTIONS, 'versus'] : POLL_VIEW_OPTIONS, [versusAvailable])
+  const [viewMode, setViewMode] = useState(allViewOptions.includes(paramView) ? paramView : initialView ?? (versusAvailable ? 'versus' : poll.closed ? 'bars' : 'vote'))
   const total = useMemo(() => Object.values(voteCounts).reduce((a, b) => a + b, 0), [voteCounts])
   const coloredOptions = useMemo(() => assignColors(options), [options])
   const showResult = preview || forceShowResult || coloredOptions.some(option => option.voted) || poll.closed
@@ -61,6 +64,8 @@ const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, dis
     }
   }
 
+  const versusMounted = versusAvailable && (viewMode === 'versus' || poll.closed)
+
   return (
     <>
       {((showResult && total > 0) || headerExtra) && (
@@ -104,6 +109,7 @@ const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, dis
                 )}
                 <ToggleButton value='bars' aria-label='Bar chart'><BarChartIcon fontSize='small' /></ToggleButton>
                 <ToggleButton value='pie' aria-label='Pie chart'><DonutLarge fontSize='small' /></ToggleButton>
+                {versusAvailable && <ToggleButton value='versus' aria-label='Versus'><CompareArrows fontSize='small' /></ToggleButton>}
               </ToggleButtonGroup>
             </Stack>
           )}
@@ -113,13 +119,13 @@ const OptionsList = ({ poll, handleChange, option = '', options, voteCounts, dis
         </Stack>
       )}
       <FadeScroll snap={viewMode === 'vote'} sx={{ px: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <OptionsContent viewMode={viewMode} coloredOptions={coloredOptions} poll={poll} option={option} handleChange={handleChange} voteCounts={voteCounts} total={total} showResult={showResult} dataReady={dataReady} pieMounted={pieMounted} barsMounted={barsMounted} pctMap={pctMap} pieSize={pieSize} />
+        <OptionsContent viewMode={viewMode} coloredOptions={coloredOptions} poll={poll} option={option} handleChange={handleChange} voteCounts={voteCounts} total={total} showResult={showResult} dataReady={dataReady} pieMounted={pieMounted} barsMounted={barsMounted} pctMap={pctMap} pieSize={pieSize} versusMounted={versusMounted} />
       </FadeScroll>
     </>
   )
 }
 
-function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange, voteCounts, total, showResult, dataReady, pieMounted, barsMounted, pctMap, pieSize }) {
+function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange, voteCounts, total, showResult, dataReady, pieMounted, barsMounted, pctMap, pieSize, versusMounted }) {
   const hasImages = coloredOptions.some(opt => opt.image)
   return (
     <>
@@ -141,6 +147,11 @@ function OptionsContent ({ viewMode, coloredOptions, poll, option, handleChange,
       {showResult && dataReady && barsMounted && (
         <Box sx={{ display: viewMode === 'bars' ? 'block' : 'none' }} aria-hidden={viewMode !== 'bars'}>
           <BarChartView options={coloredOptions} voteCounts={voteCounts} />
+        </Box>
+      )}
+      {versusMounted && (
+        <Box sx={{ display: viewMode === 'versus' ? 'block' : 'none' }} aria-hidden={viewMode !== 'versus'}>
+          <VersusView options={coloredOptions} voteCounts={voteCounts} />
         </Box>
       )}
     </>
@@ -175,7 +186,8 @@ OptionsContent.propTypes = {
   pieMounted: PropTypes.bool.isRequired,
   barsMounted: PropTypes.bool.isRequired,
   pctMap: PropTypes.object.isRequired,
-  pieSize: PropTypes.number
+  pieSize: PropTypes.number,
+  versusMounted: PropTypes.bool
 }
 
 export default OptionsList
